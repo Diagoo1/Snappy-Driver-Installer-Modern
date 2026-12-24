@@ -286,7 +286,7 @@ QMAKE_LFLAGS += -Wl,--gc-sections
     $extra=@('CONFIG+=origin_engine',('SDIO_ORIGIN_PRI='+($pri -replace '\\','/')))
     if($SingleFile){$extra+='CONFIG+=single_file'}
     Build-Qmake $qmake $make (Join-Path $ProjectRoot 'SDIO_Modern_Qt.pro') (Join-Path $build 'app') $extra
-    $candidates=@((Join-Path $build 'app\release\SnappyDriverInstaller-TS.exe'),(Join-Path $build 'app\SnappyDriverInstaller-TS.exe'))
+    $candidates=@((Join-Path $build 'app\release\SnappyDriverInstaller.exe'),(Join-Path $build 'app\SnappyDriverInstaller.exe'))
     $built=$candidates | Where-Object {Test-Path -LiteralPath $_ -PathType Leaf} | Select-Object -First 1
     if(-not $built){throw 'Integrated executable not found after linking.'}
     # Catch stale qmake object/resource files before writing the build manifest.
@@ -297,7 +297,7 @@ QMAKE_LFLAGS += -Wl,--gc-sections
         throw ('Stale Windows executable/resource detected: '+$version.FileVersion+'. Expected '+$expectedVersionText+'. The current UI was not linked.')
     }
     New-Item -ItemType Directory -Force -Path $dist | Out-Null
-    $exe=Join-Path $dist 'SnappyDriverInstaller-TS.exe';Copy-Item -LiteralPath $built -Destination $exe -Force
+    $exe=Join-Path $dist 'SnappyDriverInstaller.exe';Copy-Item -LiteralPath $built -Destination $exe -Force
     if(-not $staticQt) {
         $deploy=Join-Path $qtBin 'windeployqt.exe'
         if(-not (Test-Path -LiteralPath $deploy)){throw 'windeployqt is needed for the dynamic development build.'}
@@ -334,7 +334,7 @@ QMAKE_LFLAGS += -Wl,--gc-sections
     Copy-Item -LiteralPath (Join-Path $ProjectRoot 'LICENSE-GPL-3.0.txt') -Destination $dist -Force
     $licenseDir=Join-Path $dist 'licenses'
     New-Item -ItemType Directory -Force -Path $licenseDir | Out-Null
-    foreach($fontLicense in @('Cairo-OFL.txt','Satoshi-FFL.txt','PROVENANCE.json')){
+    foreach($fontLicense in @('SidraPro-OFL.txt','PROVENANCE.json')){
         Copy-Item -LiteralPath (Join-Path $ProjectRoot ('assets/fonts/'+$fontLicense)) -Destination (Join-Path $licenseDir ('Fonts-'+$fontLicense)) -Force
     }
     New-Item -ItemType Directory -Force -Path $licenseDir | Out-Null

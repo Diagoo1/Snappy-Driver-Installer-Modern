@@ -37,6 +37,12 @@ private:
     QPropertyAnimation m_animation;
 };
 
+// One look for everything that opens a list (drop-down fields) and for every list that opens:
+// the same corners, the same quiet edge at rest, a softer fill under the pointer and no focus frame.
+const int popupRadius=14,popupItemRadius=8;
+QColor popupColor(bool dark);
+QColor popupItemColor(bool dark,bool selected);
+void paintDropField(QWidget *field,bool active);
 class RoundedPanel : public QWidget {
 public:
     explicit RoundedPanel(QWidget *parent=0);
@@ -53,6 +59,9 @@ protected:
 };
 
 QPainterPath windowClip(QWidget *widget,qreal radius=20);
+class QHeaderView;
+void paintTableHeader(QHeaderView *header,int leadingInset);
+void paintWaves(QPainter *painter,const QRectF &area,bool mirrored,const QColor &ink);
 void paintPopupShadow(QPainter *painter,const QRectF &face,qreal radius,bool dark);
 // Uses the same command surface and sizing as ActionButton in workspace toolbars.
 class CommandToolButton : public QToolButton {
@@ -75,6 +84,8 @@ private:
     QPropertyAnimation m_animation;
 };
 
+// Full width of a command with its caption, even while it is shown as an icon only ("iconOnly").
+int actionCaptionWidth(const QAbstractButton *button);
 class ActionButton : public QPushButton {
     Q_OBJECT
     Q_PROPERTY(qreal hoverAmount READ hoverAmount WRITE setHoverAmount)

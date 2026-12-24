@@ -55,6 +55,10 @@ struct InstallPlan {
     std::uint64_t generation;
     std::vector<Selection> selections;
     bool createRestorePoint, confirmed, allowAlternatives,continueOnRestoreFailure=false;
+    // Runs after the final checks, right before one driver is replaced. A returned
+    // message stops that driver only; nothing has been changed for it yet.
+    std::function<std::wstring(const Device&,const Candidate&)> beforeInstall;
+    std::function<void(const std::wstring &deviceId,bool success)> afterInstall;
     InstallPlan() : generation(0), createRestorePoint(true), confirmed(false),
         allowAlternatives(false) {}
 };

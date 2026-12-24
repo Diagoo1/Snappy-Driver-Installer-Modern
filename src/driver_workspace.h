@@ -39,9 +39,10 @@ public:
     int selectedItems() const;
     QStringList selectedNames() const;
     bool createRestorePoint() const;
+    bool backupDrivers() const;
     bool rebootAfter() const;
     void openInstallOptions();
-    void setInstallationPreferences(bool restorePoint,bool rebootAfter);
+    void setInstallationPreferences(bool restorePoint,bool rebootAfter,bool backupDrivers=true);
     void applyLegacyDisplay(int filters,bool expert,bool packageNames);
     void setPackageUpdatesVisible(bool allowed){m_packageAllowed=allowed;refreshPackageNotice();}
     void setPackageUpdateStatus(int packages,int indexes,const QString &source,const QString &message=QString(),bool checking=false);
@@ -61,6 +62,8 @@ signals:
 
 protected:
     void resizeEvent(QResizeEvent *event) Q_DECL_OVERRIDE;
+    bool event(QEvent *event) Q_DECL_OVERRIDE;
+    void fitCommands();
 
 private slots:
     void rebuild();
@@ -94,7 +97,7 @@ private:
     QTimer *m_searchDebounce,*m_catalogRefresh;
     GradientButton *m_scan;
     QPushButton *m_all,*m_none;
-    QCheckBox *m_restore,*m_reboot,*m_onlyProblems,*m_expert,*m_showIgnored,*m_filterVersions,*m_smartView;
+    QCheckBox *m_restore,*m_backup,*m_reboot,*m_onlyProblems,*m_expert,*m_showIgnored,*m_filterVersions,*m_smartView;
     ToggleSwitch *m_showInstalled,*m_showMore;
     QLabel *m_installedLabel,*m_moreLabel;
     QToolButton *m_filters,*m_tools,*m_installOptions;

@@ -8,8 +8,8 @@ def data(p):return (ROOT/p).read_text(encoding='utf-8')
 
 class InventoryAndBrandingTests(unittest.TestCase):
     def test_branding_and_windows_assets(self):
-        self.assertIn('TARGET = SnappyDriverInstaller-TS',data('SDIO_Modern_Qt.pro'))
-        self.assertIn('SnappyDriverInstaller-TS.exe',data('tools/integration/build_native_engine.ps1'))
+        self.assertIn('TARGET = SnappyDriverInstaller',data('SDIO_Modern_Qt.pro'))
+        self.assertIn('SnappyDriverInstaller.exe',data('tools/integration/build_native_engine.ps1'))
         self.assertIn('assets/tarek-sadek-suite.ico',data('resources.rc'))
         self.assertIn('Snappy Driver Installer',data('src/title_bar.cpp'))
         self.assertIn('UI © 2026 Tarek Sadek',data('src/sidebar.cpp'))

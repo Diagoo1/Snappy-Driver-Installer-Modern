@@ -24,15 +24,10 @@
 #include <QStyledItemDelegate>
 #include <QPainter>
 
-// Draw the band once, with the same rounded gradient and icon hierarchy as the driver table.
+// Draw the band once, with the same flat caption band as the driver table.
 class InstallationHeader : public QHeaderView {
-public:explicit InstallationHeader(QWidget *parent):QHeaderView(Qt::Horizontal,parent){setFixedHeight(60);viewport()->setAutoFillBackground(false);}
-protected:void paintEvent(QPaintEvent*) Q_DECL_OVERRIDE {
-    QPainter p(viewport());p.setRenderHint(QPainter::Antialiasing);const bool dark=Theme::isDark(this),rtl=layoutDirection()==Qt::RightToLeft;
-    p.fillRect(viewport()->rect(),Theme::color("surface",dark));const QRectF band=QRectF(viewport()->rect()).adjusted(.5,3.5,-.5,-3.5);QLinearGradient gradient(band.topLeft(),band.topRight());gradient.setColorAt(0,Theme::color("headerStart",dark));gradient.setColorAt(1,Theme::color("headerEnd",dark));p.setPen(Qt::NoPen);p.setBrush(gradient);p.drawRoundedRect(band,12,12);
-    QPainterPath clip;clip.addRoundedRect(band,12,12);p.setClipPath(clip);QFont face(UiFont::family());face.setPixelSize(14);face.setWeight(QFont::DemiBold);p.setFont(face);const char *symbols[]={"chip","check-circle","clock"};
-    for(int section=0;section<count();++section){const QRect area(sectionViewportPosition(section),4,sectionSize(section),height()-8);if(section>0){const int x=rtl?area.right():area.left();p.setPen(QPen(QColor(255,255,255,35),1));p.drawLine(QPointF(x,band.top()+12),QPointF(x,band.bottom()-12));}const QString label=p.fontMetrics().elidedText(model()->headerData(section,Qt::Horizontal).toString(),Qt::ElideRight,qMax(0,area.width()-44));const int textWidth=p.fontMetrics().width(label),total=textWidth+26;const int left=section==0?(rtl?area.right()-total-14:area.left()+14):area.center().x()-total/2;VectorIcons::icon(QString::fromLatin1(symbols[section%3]),QColor("#B6F3ED"),20).paint(&p,QRect(rtl?left+total-20:left,area.center().y()-10,20,20));p.setPen(Qt::white);p.drawText(QRect(rtl?left:left+26,area.top(),textWidth,area.height()),Qt::AlignAbsolute|(rtl?Qt::AlignRight:Qt::AlignLeft)|Qt::AlignVCenter,label);}
-}
+public:explicit InstallationHeader(QWidget *parent):QHeaderView(Qt::Horizontal,parent){setFixedHeight(40);viewport()->setAutoFillBackground(false);}
+protected:void paintEvent(QPaintEvent*) Q_DECL_OVERRIDE {paintTableHeader(this,14);}
 };
 class InstallationTree : public QTreeWidget {
 public:explicit InstallationTree(QWidget *parent):QTreeWidget(parent){setHeader(new InstallationHeader(this));}
@@ -47,7 +42,7 @@ public:explicit InstallationStatusDelegate(QObject *parent):QStyledItemDelegate(
         if(index.column()!=1){QStyledItemDelegate::paint(p,option,index);return;}
         const int tone=index.data(Qt::UserRole+3).toInt();const QColor ink=tone==2?QColor("#00866F"):tone==3?QColor("#C34462"):tone==1?QColor("#1477AA"):QColor("#987022");
         const bool dark=Theme::isDark(qobject_cast<QWidget*>(parent()));QColor fill=ink;fill.setAlpha(dark?55:20);QColor text=dark?ink.lighter(190):ink;
-        p->save();p->setRenderHint(QPainter::Antialiasing);const QRect area=option.rect.adjusted(8,10,-8,-10);p->setPen(Qt::NoPen);p->setBrush(fill);p->drawRoundedRect(area,12,12);p->setPen(text);p->drawText(area.adjusted(7,0,-7,0),Qt::AlignCenter,option.fontMetrics.elidedText(index.data().toString(),Qt::ElideRight,area.width()-14));p->restore();
+        p->save();p->setRenderHint(QPainter::Antialiasing);const QRect area(option.rect.x()+8,option.rect.center().y()-13,option.rect.width()-16,27);p->setPen(Qt::NoPen);p->setBrush(fill);p->drawRoundedRect(area,12,12);p->setPen(text);p->drawText(area.adjusted(7,0,-7,0),Qt::AlignCenter,option.fontMetrics.elidedText(index.data().toString(),Qt::ElideRight,area.width()-14));p->restore();
     }
 };
 static void queueStatus(QTreeWidgetItem *row,const QString &text){
@@ -56,17 +51,17 @@ static void queueStatus(QTreeWidgetItem *row,const QString &text){
     row->setData(1,Qt::UserRole+3,failed?3:success?2:waiting?0:1);
 }
 
-bool confirmDriverInstallation(QWidget *parent,const QStringList &drivers,bool restore,bool alternative,bool reboot,bool administrator,bool arabic,bool reinstall){
+bool confirmDriverInstallation(QWidget *parent,const QStringList &drivers,bool restore,bool alternative,bool reboot,bool administrator,bool arabic,bool reinstall,bool backup){
     auto t=[](const char *en,const char *ar){return UiLanguage::text(QString::fromUtf8(en),QString::fromUtf8(ar));};
     RoundedDialog dialog(parent);dialog.setObjectName(QStringLiteral("installationConsent"));dialog.setLayoutDirection(arabic?Qt::RightToLeft:Qt::LeftToRight);dialog.resize(620,520);
     QVBoxLayout *root=new QVBoxLayout(&dialog);root->setContentsMargins(0,0,0,18);root->addWidget(new DialogHeader(t("Confirm driver installation","تأكيد تثبيت التعريفات"),QStringLiteral("shield"),&dialog,arabic));
     QVBoxLayout *body=new QVBoxLayout;body->setContentsMargins(24,12,24,0);body->setSpacing(14);
     AccentCard *hero=new AccentCard(&dialog);QVBoxLayout *heroBox=new QVBoxLayout(hero);heroBox->setContentsMargins(20,18,20,18);
-    QLabel *title=new QLabel(t("Review before installing","راجع اختياراتك قبل التثبيت"),hero);title->setStyleSheet(QStringLiteral("color:white;background:transparent;font-size:21px;font-weight:600;"));heroBox->addWidget(title);
-    QLabel *subtitle=new QLabel(administrator?t("Only the selected drivers will be installed on this computer.","سيتم تثبيت التعريفات المحددة فقط على هذا الجهاز."):t("Administrator access is required. The app will reopen, scan again and restore your selection; installation will not start automatically.","يلزم فتح البرنامج كمسؤول. سيعاد الفتح والفحص واستعادة التحديد، ولن يبدأ التثبيت تلقائيًا."),hero);subtitle->setWordWrap(true);subtitle->setStyleSheet(QStringLiteral("color:#D4F1F0;background:transparent;"));heroBox->addWidget(subtitle);body->addWidget(hero);
-    QHBoxLayout *tags=new QHBoxLayout;
-    auto tag=[&](const QString &value){QLabel *label=new QLabel(value,&dialog);label->setWordWrap(true);label->setObjectName(QStringLiteral("installOptionTag"));tags->addWidget(label);};
-    tag(t("Drivers: %1","التعريفات: %1").arg(drivers.size()));tag(restore?t("Restore point required","نقطة استعادة مطلوبة"):t("Restore point off","نقطة الاستعادة معطلة"));tag(reboot?t("Restart countdown enabled","عدّاد إعادة التشغيل مفعّل"):t("Manual restart","إعادة تشغيل يدوية"));body->addLayout(tags);
+    QLabel *title=new QLabel(t("Review before installing","راجع اختياراتك قبل التثبيت"),hero);title->setStyleSheet(QStringLiteral("color:white;background:transparent;font-size:21px;font-weight:700;"));heroBox->addWidget(title);
+    QLabel *subtitle=new QLabel(administrator?t("Only the selected drivers will be installed on this computer.","سيتم تثبيت التعريفات المحددة فقط على هذا الجهاز."):t("Administrator access is required. The app will reopen, scan again and restore your selection; installation will not start automatically.","يلزم فتح البرنامج كمسؤول. سيعاد الفتح والفحص واستعادة التحديد، ولن يبدأ التثبيت تلقائيًا."),hero);subtitle->setWordWrap(true);subtitle->setStyleSheet(QStringLiteral("color:#D4F1F0;background:transparent;font-size:13px;"));heroBox->addWidget(subtitle);body->addWidget(hero);
+    QGridLayout *tags=new QGridLayout;tags->setSpacing(8);tags->setColumnStretch(0,1);tags->setColumnStretch(1,1);int tagIndex=0;
+    auto tag=[&](const QString &value){QLabel *label=new QLabel(value,&dialog);label->setObjectName(QStringLiteral("installOptionTag"));tags->addWidget(label,tagIndex/2,tagIndex%2);++tagIndex;};
+    tag(t("Drivers: %1","التعريفات: %1").arg(drivers.size()));tag(restore?t("Restore point required","نقطة استعادة مطلوبة"):t("Restore point off","نقطة الاستعادة معطلة"));tag(backup?t("Current drivers backed up","نسخ التعريفات الحالية"):t("No driver backup","بدون نسخ التعريفات"));tag(reboot?t("Restart countdown enabled","عدّاد إعادة التشغيل مفعّل"):t("Manual restart","إعادة تشغيل يدوية"));body->addLayout(tags);
     QListWidget *list=new QListWidget(&dialog);list->setObjectName(QStringLiteral("installConsentList"));list->setSelectionMode(QAbstractItemView::NoSelection);list->addItems(drivers);for(int i=0;i<list->count();++i)list->item(i)->setSizeHint(QSize(0,48));body->addWidget(list,1);
     const QString warning=reinstall?t("Reinstallation selected: the matching local package will be installed again. Review the listed versions before continuing.","تم اختيار إعادة التثبيت: سيتم تثبيت الحزمة المحلية المطابقة من جديد. راجع الإصدارات قبل المتابعة."):alternative?t("Beta: alternative drivers selected. Review the versions carefully.","بيتا: تم اختيار تعريفات بديلة. راجع الإصدارات بعناية."):t("Beta: installing drivers changes Windows. Review your selection before continuing.","بيتا: تثبيت التعريفات يغيّر ويندوز. راجع اختياراتك قبل المتابعة.");
     QLabel *notice=new QLabel(warning+QLatin1Char(' ')+(restore?t("Restore-point failure stops the queue.","فشل نقطة الاستعادة يوقف التثبيت."):t("Installation will proceed without a restore point.","سيتم التثبيت دون إنشاء نقطة استعادة.")),&dialog);notice->setObjectName(QStringLiteral("installNotice"));notice->setWordWrap(true);body->addWidget(notice);
@@ -87,8 +82,8 @@ InstallationWorkspace::InstallationWorkspace(QWidget *parent)
     m_duration=0;m_clockRunning=false;m_queue=0;m_clockTimer=new QTimer(this);m_clockTimer->setInterval(1000);connect(m_clockTimer,&QTimer::timeout,this,&InstallationWorkspace::updateTimes);
     setObjectName(QStringLiteral("page"));
     QVBoxLayout *outer=new QVBoxLayout(this);
-    outer->setContentsMargins(32,28,30,22);
-    outer->setSpacing(15);
+    outer->setContentsMargins(24,20,24,20);
+    outer->setSpacing(12);
 
     QHBoxLayout *top=new QHBoxLayout();
     QVBoxLayout *titles=new QVBoxLayout();titles->setSpacing(4);
@@ -107,7 +102,7 @@ InstallationWorkspace::InstallationWorkspace(QWidget *parent)
     QVBoxLayout *mp=new QVBoxLayout(mainProgress);
     mp->setContentsMargins(23,18,23,18);mp->setSpacing(10);
     m_stage=textLabel(QStringLiteral("Ready for native installation when validated"),"sectionTitle",mainProgress);
-    m_stage->setStyleSheet(QStringLiteral("color:white;background:transparent;font-size:20px;font-weight:600;"));
+    m_stage->setStyleSheet(QStringLiteral("color:white;background:transparent;font-size:20px;font-weight:700;"));
     mp->addWidget(m_stage);
     m_progress=new QProgressBar(mainProgress);
     m_progress->setObjectName(QStringLiteral("mainProgress"));
@@ -121,13 +116,13 @@ InstallationWorkspace::InstallationWorkspace(QWidget *parent)
     m_elapsed=textLabel(QString(),"installationElapsed",mainProgress);m_elapsed->setWordWrap(false);m_elapsed->setStyleSheet(QStringLiteral("color:#D4F1F0;background:transparent;font-size:13px;font-weight:500;"));progressFooter->addWidget(m_elapsed);mp->addLayout(progressFooter);updateTimes();
     outer->addWidget(mainProgress);
 
-    QHBoxLayout *center=new QHBoxLayout();center->setSpacing(15);
+    QHBoxLayout *center=new QHBoxLayout();center->setSpacing(12);
     QWidget *milestones=new SurfaceCard(this);
     milestones->setObjectName(QStringLiteral("softSurface"));
     milestones->setMinimumWidth(218);
     milestones->setMaximumWidth(300);
     QVBoxLayout *steps=new QVBoxLayout(milestones);
-    steps->setContentsMargins(18,19,18,19);steps->setSpacing(16);
+    steps->setContentsMargins(16,16,16,16);steps->setSpacing(8);
     steps->addWidget(textLabel(QStringLiteral("PROCESS STAGES"),"detailHeading",milestones));
     m_stepRestore=textLabel(QStringLiteral("01  Restore point"),"stageItem",milestones);
     m_stepPrep=textLabel(QStringLiteral("02  Preparing"),"stageItem",milestones);
@@ -143,7 +138,7 @@ InstallationWorkspace::InstallationWorkspace(QWidget *parent)
     QWidget *operations=new SurfaceCard(this);
     operations->setObjectName(QStringLiteral("softSurface"));
     QVBoxLayout *olist=new QVBoxLayout(operations);
-    olist->setContentsMargins(18,18,18,15);olist->setSpacing(9);
+    olist->setContentsMargins(14,16,14,14);olist->setSpacing(9);
     olist->addWidget(textLabel(QStringLiteral("INSTALLATION ITEMS"),"detailHeading",operations));
     m_queue=new InstallationTree(operations);
     m_queue->setObjectName(QStringLiteral("installQueue"));
@@ -170,12 +165,13 @@ InstallationWorkspace::InstallationWorkspace(QWidget *parent)
     m_complete=textLabel(QStringLiteral("No changes are made to Windows."),"demoText",this);
     m_complete->setObjectName(QStringLiteral("installNotice"));
     bottom->addWidget(m_complete,1);
-    m_stop=new QPushButton(QStringLiteral("Stop demo"),this);
+    m_stop=new ActionButton(QStringLiteral("Stop demo"),this);
     m_stop->setObjectName(QStringLiteral("outlineButton"));
     m_stop->setVisible(false);
     bottom->addWidget(m_stop);
     m_restoreHelp=new ActionButton(UiLanguage::text(QStringLiteral("System Protection"),QString::fromUtf8("حماية النظام")),this);m_restoreHelp->setObjectName(QStringLiteral("restoreHelp"));m_restoreHelp->hide();bottom->addWidget(m_restoreHelp);connect(m_restoreHelp,&QPushButton::clicked,this,&InstallationWorkspace::systemProtectionRequested);
-    m_back=new QPushButton(QStringLiteral("Back to drivers"),this);
+    m_driverRestore=new ActionButton(UiLanguage::text(QStringLiteral("Restore previous drivers"),QString::fromUtf8("استرجاع التعريفات السابقة")),this);m_driverRestore->setObjectName(QStringLiteral("driverRestoreButton"));m_driverRestore->hide();bottom->addWidget(m_driverRestore);connect(m_driverRestore,&QPushButton::clicked,this,&InstallationWorkspace::driverRestoreRequested);
+    m_back=new ActionButton(QStringLiteral("Back to drivers"),this);
     m_back->setObjectName(QStringLiteral("primaryButton"));
     bottom->addWidget(m_back);
     outer->addLayout(bottom);
@@ -193,7 +189,7 @@ void InstallationWorkspace::beginDemo(const QStringList &drivers,bool restorePoi
     if(m_active || drivers.isEmpty()) return;
     m_live=false;m_items=drivers;
     m_back->setText(UiLanguage::text(QStringLiteral("Back to drivers"),QString::fromUtf8("العودة للتعريفات")));m_complete->setToolTip(QString());
-    m_restoreHelp->hide();
+    m_restoreHelp->hide();m_driverRestore->hide();
     m_complete->setProperty("tone",QString());m_complete->style()->unpolish(m_complete);m_complete->style()->polish(m_complete);
     m_progress->setRange(0,100);m_progress->setFormat(QStringLiteral("%p%"));
     m_badge->setText(QStringLiteral("SIMULATION ONLY"));
@@ -251,7 +247,7 @@ void InstallationWorkspace::updateProgress()
                  qBound(0,(m_percent-start)*100/qMax(1,finish-start),99)):QStringLiteral("Queued"));
         timeRow(row,m_percent>=start && m_percent<finish);queueStatus(row,state);
         if(m_percent>=finish) {++completed;row->setForeground(1,QColor("#31B273"));}
-        else if(m_percent>=start)row->setForeground(1,QColor("#159FAC"));
+        else if(m_percent>=start)row->setForeground(1,Theme::tint(QColor("#159FAC")));
     }
     m_summary->setText(UiLanguage::text(QStringLiteral("%1 / %2 items completed · 0 real driver operations"))
         .arg(completed).arg(total));
@@ -305,7 +301,7 @@ void InstallationWorkspace::beginNative(const QStringList &names,const QStringLi
     if(m_active || names.isEmpty() || names.size()!=ids.size())return;
     m_timer->stop();m_live=true;m_active=true;m_hasRestore=restore;m_queue->clear();
     m_back->setText(UiLanguage::text(QStringLiteral("Back to drivers"),QString::fromUtf8("العودة للتعريفات")));m_complete->setToolTip(QString());
-    m_restoreHelp->hide();
+    m_restoreHelp->hide();m_driverRestore->hide();
     m_complete->setProperty("tone",QString());m_complete->style()->unpolish(m_complete);m_complete->style()->polish(m_complete);
     m_badge->setText(UiLanguage::text(QStringLiteral("Live installation · Beta"),QString::fromUtf8("تثبيت فعلي · بيتا")));
     m_tip->setText(QStringLiteral("The current Windows driver operation is not interruptible. Stop cancels the remaining queue after the active driver returns."));
@@ -349,11 +345,11 @@ void InstallationWorkspace::applyNativeEvent(const sdiomodern::Event &e)
 void InstallationWorkspace::finishNative(const sdiomodern::InstallReport &report)
 {
     auto t=[](const char *en,const char *ar){return UiLanguage::text(QString::fromUtf8(en),QString::fromUtf8(ar));};
-    if(!m_live)return;int ok=0,failed=0,skipped=0;
+    if(!m_live)return;int ok=0,failed=0,skipped=0;QString reason;
     for(std::size_t i=0;i<report.items.size();++i){const sdiomodern::Result &result=report.items[i];
         QString status;
         if(result.outcome==sdiomodern::Outcome::Success){++ok;status=result.rebootRequired?QStringLiteral("Installed - restart"):QStringLiteral("Installed");}
-        else if(result.outcome==sdiomodern::Outcome::Failure){++failed;status=QStringLiteral("Failed (%1)").arg(result.nativeError);}
+        else if(result.outcome==sdiomodern::Outcome::Failure){++failed;status=QStringLiteral("Failed (%1)").arg(result.nativeError);if(reason.isEmpty() && !result.nativeError)reason=QString::fromStdWString(result.message);}
         else{++skipped;status=QStringLiteral("Not installed");}
         for(int j=0;j<m_queue->topLevelItemCount();++j){QTreeWidgetItem *row=m_queue->topLevelItem(j);
             if(row->data(0,Qt::UserRole).toString().compare(QString::fromStdWString(result.deviceId),Qt::CaseInsensitive)==0){if(row->data(0,Qt::UserRole+10).toBool() && result.outcome==sdiomodern::Outcome::Success)status=QStringLiteral("Reinstalled");queueStatus(row,status);row->setToolTip(1,QString::fromStdWString(result.message));}}
@@ -366,7 +362,8 @@ void InstallationWorkspace::finishNative(const sdiomodern::InstallReport &report
     m_stage->setText(report.cancelled?QStringLiteral("Stopped safely after the active operation"):
       (failed || !report.error.empty()?QStringLiteral("Completed with errors"):QStringLiteral("Native installation finished")));
     m_summary->setText(QStringLiteral("Installed: %1 | Failed: %2 | Not installed: %3").arg(ok).arg(failed).arg(skipped));
-    m_complete->setText(!report.error.empty()?QString::fromStdWString(report.error):
+    // A driver refused before Windows was asked has no Windows code; show why.
+    m_complete->setText(!report.error.empty()?QString::fromStdWString(report.error):!reason.isEmpty()?reason:
         (report.rebootRequired?QStringLiteral("Windows restart is required. Restart manually after saving your work."):
          QStringLiteral("Scan again to verify the current Windows driver state.")));
     if(report.restoreFailed && !report.restoreCreated && !report.error.empty()){
@@ -375,6 +372,7 @@ void InstallationWorkspace::finishNative(const sdiomodern::InstallReport &report
         m_stage->setText(UiLanguage::text(QStringLiteral("Installation blocked: restore point"),QString::fromUtf8("التثبيت متوقف: نقطة الاستعادة")));m_restoreHelp->show();m_complete->setProperty("tone",QStringLiteral("error"));m_complete->style()->unpolish(m_complete);m_complete->style()->polish(m_complete);m_progress->setValue(0);
     }else m_progress->setValue(ok+failed+skipped);emit activeChanged(false);
 }
+void InstallationWorkspace::offerDriverRestore(bool available){m_driverRestore->setVisible(available && !m_active);}
 void InstallationWorkspace::failNative(const QString &reason)
 {
     if(!m_live)return;stopTiming();m_active=false;m_live=false;m_stop->setVisible(false);m_back->setEnabled(true);

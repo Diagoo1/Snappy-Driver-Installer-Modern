@@ -63,7 +63,7 @@ void openPortableLibrary(QWidget *parent,const QString &drivers,const QString &i
         const QString folder=QFileDialog::getExistingDirectory(&dialog,t("Choose USB drive or folder","اختيار USB أو مجلد"));if(folder.isEmpty())return;
         worker.files.clear();worker.destination=QDir(folder).filePath(QStringLiteral("Snappy Driver Installer"));worker.stop.store(false);worker.error.clear();worker.done.store(0);worker.total.store(0);
         auto add=[&](const QString &source,const QString &relative){PortableLibrary::Entry e;e.source=source;e.relative=relative;worker.files.append(e);};
-        add(QCoreApplication::applicationFilePath(),QStringLiteral("SnappyDriverInstaller-TS.exe"));const QDir app(QCoreApplication::applicationDirPath());
+        add(QCoreApplication::applicationFilePath(),QStringLiteral("SnappyDriverInstaller.exe"));const QDir app(QCoreApplication::applicationDirPath());
         const QStringList supportingFolders=QStringList()<<QStringLiteral("langs")<<QStringLiteral("licenses")<<QStringLiteral("themes");
         for(const QString &name:supportingFolders){QDirIterator it(app.filePath(name),QDir::Files|QDir::NoSymLinks,QDirIterator::Subdirectories);while(it.hasNext()){const QString path=it.next();add(path,app.relativeFilePath(path));}}
         if(QFileInfo(app.filePath(QStringLiteral("LICENSE-GPL-3.0.txt"))).isFile())add(app.filePath(QStringLiteral("LICENSE-GPL-3.0.txt")),QStringLiteral("LICENSE-GPL-3.0.txt"));

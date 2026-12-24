@@ -506,6 +506,15 @@ InstallReport OriginCore::install(const InstallPlan& plan,const EventSink& sink,
             result.nativeError=GetLastError();out.items.push_back(result);++completed;
             report(sink,Stage::Install,result.message,result.outcome,result.deviceId,completed,checked.size(),result.nativeError);continue;
         }
+        if(plan.beforeInstall) {
+            report(sink,Stage::Install,L"Backing up the current driver before replacing it.",
+                   Outcome::Running,result.deviceId,completed,checked.size());
+            const std::wstring refused=plan.beforeInstall(*selected.device,*selected.candidate);
+            if(!refused.empty()) {
+                result.outcome=Outcome::Failure;result.message=refused;out.items.push_back(result);++completed;
+                report(sink,Stage::Install,result.message,result.outcome,result.deviceId,completed,checked.size(),0);continue;
+            }
+        }
         try {
             PrivateDirectory work;
             work.keep=m->pathsKeepTemp;
@@ -537,6 +546,7 @@ InstallReport OriginCore::install(const InstallPlan& plan,const EventSink& sink,
         } catch(const std::exception& e) {
             result.outcome=Outcome::Failure;result.message=ansi(e.what());
         }
+        if(plan.afterInstall)plan.afterInstall(result.deviceId,result.outcome==Outcome::Success);
         installmode=MODE_NONE;out.items.push_back(result);++completed;
         report(sink,Stage::Install,result.message,result.outcome,result.deviceId,completed,checked.size(),result.nativeError);
     }
@@ -618,6 +628,8 @@ InstallReport OriginCore::installInf(const std::wstring &file,const std::wstring
     ReadLock source(inf);if(!source.valid() || !sameStamp(stamp,source.stamp()))throw std::runtime_error("The INF file changed during preflight.");
     PrivateDirectory work;copyPath(extractdir,BUFLEN,work.path);wchar_t hwid[BUFLEN]={};copyPath(hwid,BUFLEN,hardwareId);int code=0,reboot=0;
     report(sink,Stage::Install,L"Installing the explicitly supplied INF after checking the present hardware ID.");
+    // Both callers ask for a real installation; the scan leaves this switch as it found it.
+    Settings.flags&=~FLAG_DISABLEINSTALL;
     driver_install(hwid,inf.c_str(),&code,&reboot);
     InstallReport output;Result result=decodeLegacyInfResult(code,reboot!=0);result.deviceId=hardwareId;result.name=inf;output.items.push_back(result);output.rebootRequired=result.rebootRequired;++m->generation;m->snapshot=Snapshot();m->itemByToken.clear();m->stamps.clear();return output;
 #endif

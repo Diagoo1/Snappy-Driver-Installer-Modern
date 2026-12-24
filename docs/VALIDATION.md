@@ -1,6 +1,6 @@
 # Validation scope
 
-Current application version: **0.23.11 Beta**. Hardware/Windows compatibility testing is ongoing. This document separates verified behavior from implementation that still needs hardware/VM testing.
+Current application version: **0.23.12 Beta**. Hardware/Windows compatibility testing is ongoing. This document separates verified behavior from implementation that still needs hardware/VM testing.
 
 | Area | Evidence |
 | --- | --- |
@@ -74,3 +74,7 @@ The final sidebar marker is paint-only: its short inset rounded pill and rounded
 0.23.10: 368 UI checks at 100% and 150% on a separate hidden desktop, 82 source checks, 42 offline transfer checks and loopback peer transfers with plain and v1+v2 hybrid torrents. The executable completed a read-only scan of 218 devices on Windows 11 25H2, opened and closed the interface without a crash report, and read the official SDIO catalog (220 packages and indexes). The matcher gains only rows of the Windows build tables from official SDIO revision 898; its algorithm is compared with the pinned source during preparation. No package was downloaded from the official source, and no driver installation, restore point, reboot, administrator restart or older Windows version was exercised.
 
 0.23.11: read-only comparison with the original SDI R2600 on the complete R2600 library (69 packs) for the Windows 11 25H2 host and eight simulated targets: XP x86/x64, Vista x86, 7 x86/x64, 8.1 x64, 10 x64 and 11 x64. Both list the same 571 candidates in every case, and the recommendations are identical except in the Windows 11 preview, which assumes build 22000 like official SDIO (6 of 25 differ). After the repair for unlisted Windows builds, no driver rejected by the original is accepted. That repair is the only change to the matching algorithm. One package was extracted without installation, and a snapshot written by the original was loaded. Simulated targets check driver choice only; no older Windows version ran the application and no driver was installed.
+
+0.23.12 (interface redesign): 410 UI checks at 100% and at 150% on a hidden desktop. They include 1800 colors and blends, each of which must give a theme that passes the contrast rules. `--tight-layout` opens five pages in all 40 languages at 950x640 and reports cut captions or pages wider than the window: none. Real driver installation was not run.
+
+0.23.12 (driver backup and restore): UI checks at 100% and 150% on a hidden desktop cover shared copies, changed, added and missing files, path traversal in records, identical and disconnected devices, refused confirmations, and both dialogs in Arabic and English in light and dark themes. On the Windows 11 25H2 host the package of every one of the 72 installed third-party drivers was located from the 32-bit process without administrator rights, and one was copied and verified. No driver was installed or restored: a real replacement followed by a restore, large graphics packages, and Windows Vista to 10 remain untested. Windows XP has no driver store, so the option is disabled there.

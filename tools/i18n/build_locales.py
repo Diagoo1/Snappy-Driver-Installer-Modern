@@ -40,16 +40,9 @@ def request(text,tag):
             if attempt==3:raise
             time.sleep(min(40,3**(attempt+1)))
 def translate_batch(messages,tag):
-    lines=[];protected=[]
-    for i,source in enumerate(messages):
-        value,tokens=protect(source);protected.append(tokens);lines.append(f'ZXQ{i:04d}ZX '+value.replace('\n',' '))
-    answer=request('\n'.join(lines),tag)
-    markers=list(re.finditer(r'ZXQ\s*(\d{4})\s*ZX',answer,re.I));found={}
-    for n,marker in enumerate(markers):
-        index=int(marker[1]);end=markers[n+1].start() if n+1<len(markers) else len(answer)
-        if index<len(messages):
-            try:found[messages[index]]=unprotect(answer[marker.end():end],protected[index],messages[index])
-            except ValueError:pass
+    # One text per request. Joined texts once came back with their markers moved, which gave
+    # many entries the translation of a neighbour.
+    found={};protected=[protect(source)[1] for source in messages]
     for source,tokens in zip(messages,protected):
         if source in found:continue
         value,_=protect(source)
@@ -79,7 +72,7 @@ def run_locale(locale,tag,catalog,native,english):
         if key and native.get(key):shared[source]=native[key]
     translated.update(shared)
     if locale=='arabic':translated.update(catalog['arabic']);translated.update({'Installed':'مثبّت','Missing':'مفقود','Upgrade':'ترقية','Downgrade':'إصدار أقدم','Invalid':'غير صالح','Ignored':'متجاهل'})
-    translated.update(json.loads((ROOT/'tools/i18n/signature_translations.json').read_text('utf-8')).get(locale,{}))
+    translated.update(json.loads((ROOT/'tools/i18n/signature_translations.json').read_text('utf-8')).get(locale,{}));screens=json.loads((ROOT/'tools/i18n/screen_translations.json').read_text('utf-8'));translated.update(zip(screens['keys'],screens.get(locale,[])))
     translated.update(dict(zip(('Undo','Redo','Cut','Copy','Paste','Delete'),json.loads((ROOT/'tools/i18n/edit_translations.json').read_text('utf-8'))[locale])))
     if locale=='english':translated={key:key for key in keys}
     missing=[key for key in keys if not translated.get(key)]

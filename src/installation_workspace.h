@@ -10,7 +10,7 @@ class QTreeWidget;
 class QTreeWidgetItem;
 class QPushButton;
 class QTimer;
-bool confirmDriverInstallation(QWidget *parent,const QStringList &drivers,bool restore,bool alternative,bool reboot,bool administrator,bool arabic,bool reinstall=false);
+bool confirmDriverInstallation(QWidget *parent,const QStringList &drivers,bool restore,bool alternative,bool reboot,bool administrator,bool arabic,bool reinstall=false,bool backup=false);
 
 // Separate explicit demo and native-event paths. Real progress is never timer-generated.
 class InstallationWorkspace : public QWidget
@@ -28,6 +28,7 @@ public:
     void applyNativeEvent(const sdiomodern::Event &event);
     void finishNative(const sdiomodern::InstallReport &report);
     void failNative(const QString &reason);
+    void offerDriverRestore(bool available);
 
 signals:
     void backRequested();
@@ -35,6 +36,7 @@ signals:
     void activeChanged(bool active);
     void simulationFinished(bool rebootRequested);
     void systemProtectionRequested();
+    void driverRestoreRequested();
 
 private slots:
     void step();
@@ -59,6 +61,6 @@ private:
     QLabel *m_stepRestore,*m_stepPrep,*m_stepInstall,*m_stepFinish;
     QProgressBar *m_progress;
     QTreeWidget *m_queue;
-    QPushButton *m_back,*m_stop,*m_restoreHelp;
+    QPushButton *m_back,*m_stop,*m_restoreHelp,*m_driverRestore;
 };
 #endif

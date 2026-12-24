@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.23.12 Beta
+
+- Back up the current driver of each device before replacing it (Windows Vista and later). If the copy cannot be made and verified, that driver is not installed. The option is on by default in Install options.
+- Restore a saved driver from Tools or from the installation results. Every file is checked against its recorded SHA-256 first, and the restore needs confirmation and administrator access.
+- Show the reason on the results page when a driver is refused before Windows is asked to install it.
+- Redesign the interface: flat cards, one accent color, one table style, one row per setting, and the main action beside the page title.
+- Use Sidra Pro (SIL OFL 1.1) for every language, embedded under a private name so an installed copy cannot change the layout.
+- Fit all 40 languages at the smallest window: long captions become icons with tooltips, and settings controls wrap instead of leaving the window.
+- Rewrite 473 machine-translated Arabic texts, and remove fragments of other texts from the remaining languages.
+- Choose the application color in Settings: the original blue and green, eleven more blends, twelve colors, or any color of your own. The frame, buttons, icons, cards and both modes follow at once, and readability is kept.
+- Correct the other 38 languages: 73 main-screen texts are maintained by hand, and machine translations that had moved to another text, lost their beginning or had the wrong meaning are removed. English is shown for those.
+- Give every drop-down list, menu and options panel the same corners, width rule and highlight, and mark keyboard focus and hover with a softer fill instead of a frame.
+- Name the application file `SnappyDriverInstaller.exe`. Settings are kept. The updater of 0.23.11 and older looks for the previous name, so those copies need one manual download.
+
 ## 0.23.11 Beta
 
 - Reject drivers for another architecture or a newer Windows when their INF names a Windows build missing from the engine tables. Official SDIO 2.0.10 has the same fault: it treats such a driver as valid everywhere.

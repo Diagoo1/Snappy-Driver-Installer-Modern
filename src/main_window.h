@@ -57,6 +57,7 @@ private slots:
     void openExtract();
     void openOptions();
     void beginInstallation();
+    void openDriverRestore();
     void chooseDriversFolder();
     void chooseIndexesFolder();
     void onNativeSnapshot(const sdiomodern::Snapshot &snapshot);
@@ -127,10 +128,14 @@ private:
     class SharingRestore *m_sharingRestore=0;
     QLabel *m_themeName;
     QString m_languageCode,m_themeMode;
-    class QCheckBox *m_autoTheme=0;
+    class ToggleSwitch *m_autoTheme=0;
     QComboBox *m_language,*m_targetVersion,*m_targetArchitecture;
     ToggleSwitch *m_darkSwitch,*m_motionSwitch;
     QPushButton *m_driversBrowse,*m_indexesBrowse,*m_probeButton,*m_onlineButton;
+    void setProbeStatus(const QString &text);
+    void rememberAccent(const QString &start,const QString &end);
+    void applyAccent(const QString &start,const QString &end);
+    class AccentPicker *m_accent;
     QLabel *m_probeStatus,*m_probeHint;
     QMap<QString,QString> m_diagnosticFacts;
     class QProgressBar *m_memoryUsageBar=0;

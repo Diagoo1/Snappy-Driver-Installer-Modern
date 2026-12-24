@@ -37,7 +37,7 @@ TitleBar::TitleBar(QWidget *parent)
     l->addSpacing(13);
     QLabel *brand = new QLabel(QStringLiteral("Snappy Driver Installer"),this);
     brand->setObjectName(QStringLiteral("headerTitle"));
-    brand->setFont(QFont(UiFont::family(),13,QFont::DemiBold));
+    {QFont face(UiFont::family());face.setPixelSize(15);face.setWeight(QFont::Bold);brand->setFont(face);}
     brand->setAttribute(Qt::WA_TransparentForMouseEvents);
     l->addWidget(brand);
     l->addSpacing(12);

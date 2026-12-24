@@ -22,6 +22,18 @@ class SourceWiring(unittest.TestCase):
                 else:self.assertRegex(line,row)
             self.assertEqual(k,len(old))
 
+    def test_driver_is_backed_up_before_it_is_replaced(self):
+        native=text('native/origin_native.cpp');install=native[native.index('InstallReport OriginCore::install('):native.index('void OriginCore::saveSnapshot')]
+        self.assertLess(install.index('plan.createRestorePoint'),install.index('plan.beforeInstall('))
+        self.assertLess(install.index('uniquelyPresent'),install.index('plan.beforeInstall('))
+        self.assertLess(install.index('plan.beforeInstall('),install.index('thread_install'))
+        self.assertIn('continue;',install[install.index('if(!refused.empty())'):install.index('PrivateDirectory work;')])
+        window=text('src/main_window.cpp');restore=window[window.index('void MainWindow::openDriverRestore()'):]
+        self.assertLess(restore.index('chooseDriverRestore('),restore.index('requestDriverRestore('))
+        self.assertLess(restore.index('restoreTarget('),restore.index('requestDriverRestore('))
+        # XP must not import an API that only exists from Vista on.
+        self.assertIn('GetProcAddress(setup,"SetupGetInfDriverStoreLocationW")',text('src/driver_backup.cpp'))
+
     def test_native_target_has_no_ui_fallback(self):
         pro = text('SDIO_Modern_Qt.pro')
         self.assertIn('contains(CONFIG, origin_engine)', pro)

@@ -17,7 +17,7 @@ def visible(value):
     if re.fullmatch(r'[a-z0-9_/-]+',value):return False
     if re.fullmatch(r'[A-Za-z0-9_.:/%#-]+',value) and not re.fullmatch(r'[A-Z][a-z]+',value):return False
     if value.startswith(('Accept:','SnappyDriverInstaller /')):return False
-    if value in {'Windows','Cairo','Satoshi','Diagoo1','GitHub','INF','SDIO','HWID','JSON','DISM','USB'}:return False
+    if value in {'Windows','Sidra SDI','Diagoo1','GitHub','INF','SDIO','HWID','JSON','DISM','USB'}:return False
     return True
 def original(folder):
     return {m[0]:m[1].replace(r'\n','\n').replace(r'\"','"').strip() for m in re.findall(r'(?m)^\s*([A-Z][A-Z0-9_]*)\s*=\s*"((?:[^"\\]|\\.)*)"',folder.read_text(encoding='utf-8-sig'))}

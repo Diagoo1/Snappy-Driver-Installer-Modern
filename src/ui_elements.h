@@ -1,6 +1,8 @@
 #ifndef SDIOMODERN_UI_ELEMENTS_H
 #define SDIOMODERN_UI_ELEMENTS_H
 
+#include <QLayout>
+#include <QStyle>
 #include <QPushButton>
 #include <QAbstractButton>
 #include <QWidget>
@@ -14,6 +16,25 @@ QPixmap makeBrandMark(int diameter, bool light);
 
 class QPropertyAnimation;
 
+// Keeps controls on one line and moves the last ones to a second line only when space runs out.
+class WrapLayout : public QLayout {
+public:
+    explicit WrapLayout(bool trailing,int gap=10):m_trailing(trailing),m_gap(gap){setContentsMargins(0,0,0,0);}
+    ~WrapLayout(){qDeleteAll(m_items);}
+    void addItem(QLayoutItem *item) Q_DECL_OVERRIDE{m_items.append(item);}
+    int count()const Q_DECL_OVERRIDE{return m_items.size();}
+    QLayoutItem *itemAt(int index)const Q_DECL_OVERRIDE{return m_items.value(index);}
+    QLayoutItem *takeAt(int index) Q_DECL_OVERRIDE{return index>=0 && index<m_items.size()?m_items.takeAt(index):0;}
+    Qt::Orientations expandingDirections()const Q_DECL_OVERRIDE{return 0;}
+    bool hasHeightForWidth()const Q_DECL_OVERRIDE{return true;}
+    int heightForWidth(int width)const Q_DECL_OVERRIDE{return arrange(QRect(0,0,width,0),false);}
+    void setGeometry(const QRect &area) Q_DECL_OVERRIDE{QLayout::setGeometry(area);arrange(area,true);}
+    QSize sizeHint()const Q_DECL_OVERRIDE;
+    QSize minimumSize()const Q_DECL_OVERRIDE;
+private:
+    int arrange(const QRect &area,bool apply)const;
+    QList<QLayoutItem*> m_items;bool m_trailing;int m_gap;
+};
 class GradientButton : public QPushButton
 {
     Q_OBJECT
@@ -21,6 +42,7 @@ class GradientButton : public QPushButton
     Q_PROPERTY(qreal textBlend READ textBlend WRITE setTextBlend)
 public:
     explicit GradientButton(const QString &text, QWidget *parent = 0);
+    QSize sizeHint() const Q_DECL_OVERRIDE;
     qreal hoverLevel() const { return m_hover; }
     void setHoverLevel(qreal x);
     qreal textBlend() const { return m_textBlend; }

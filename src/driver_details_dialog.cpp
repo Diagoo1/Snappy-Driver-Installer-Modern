@@ -27,8 +27,8 @@
 #include <QtMath>
 
 class EqualTabBar : public QTabBar {
-public:explicit EqualTabBar(QWidget *parent):QTabBar(parent){QFont face=QApplication::font();face.setFamily(UiFont::family());face.setWeight(QFont::DemiBold);setFont(face);setDrawBase(false);}
-protected:void paintEvent(QPaintEvent*) Q_DECL_OVERRIDE {QPainter p(this);p.setRenderHint(QPainter::Antialiasing);const bool dark=Theme::isDark(this),rtl=layoutDirection()==Qt::RightToLeft;for(int i=0;i<count();++i){const QRect area=tabRect(i).adjusted(4,1,-4,-8);const bool chosen=i==currentIndex(),hovered=underMouse() && tabAt(mapFromGlobal(QCursor::pos()))==i;QColor fill=Theme::color(chosen || hovered?"elevated":"surface",dark);p.setPen(QPen(chosen?Theme::color("link",dark):Theme::color("border",dark),1));p.setBrush(fill);p.drawRoundedRect(area,11,11);QFont face=QApplication::font();face.setFamily(UiFont::family());face.setPointSizeF(10);face.setWeight(chosen?QFont::DemiBold:QFont::Normal);p.setFont(face);p.setPen(Theme::color("text",dark));const QString label=p.fontMetrics().elidedText(tabText(i),Qt::ElideRight,area.width()-42);const int total=p.fontMetrics().width(label)+28;const int left=area.center().x()-total/2;tabIcon(i).paint(&p,QRect(rtl?left+total-19:left,area.center().y()-9,19,19));p.drawText(QRect(rtl?left:left+28,area.top(),total-28,area.height()),Qt::AlignCenter,label);}}
+public:explicit EqualTabBar(QWidget *parent):QTabBar(parent){QFont face=QApplication::font();face.setFamily(UiFont::family());face.setWeight(QFont::Bold);setFont(face);setDrawBase(false);}
+protected:void paintEvent(QPaintEvent*) Q_DECL_OVERRIDE {QPainter p(this);p.setRenderHint(QPainter::Antialiasing);const bool dark=Theme::isDark(this),rtl=layoutDirection()==Qt::RightToLeft;for(int i=0;i<count();++i){const QRect area=tabRect(i).adjusted(4,1,-4,-8);const bool chosen=i==currentIndex(),hovered=underMouse() && tabAt(mapFromGlobal(QCursor::pos()))==i;QColor fill=Theme::color(chosen || hovered?"elevated":"surface",dark);p.setPen(QPen(chosen?Theme::color("link",dark):Theme::color("border",dark),1));p.setBrush(fill);p.drawRoundedRect(area,11,11);QFont face=QApplication::font();face.setFamily(UiFont::family());face.setPixelSize(13);face.setWeight(chosen?QFont::Bold:QFont::Normal);p.setFont(face);p.setPen(Theme::color("text",dark));const QString label=p.fontMetrics().elidedText(tabText(i),Qt::ElideRight,area.width()-42);const int total=p.fontMetrics().width(label)+28;const int left=area.center().x()-total/2;tabIcon(i).paint(&p,QRect(rtl?left+total-19:left,area.center().y()-9,19,19));p.drawText(QRect(rtl?left:left+28,area.top(),total-28,area.height()),Qt::AlignCenter,label);}}
     QSize tabSizeHint(int index)const Q_DECL_OVERRIDE {QSize size=QTabBar::tabSizeHint(index);size.setWidth(qMax(1,width()/qMax(1,count())));return size;}
 };
 class FullWidthTabs : public QTabWidget {
@@ -41,11 +41,6 @@ public:ComparisonCard(const QColor &accent,QWidget *parent):SurfaceCard(parent),
     setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Maximum);
     setProperty("tone",accent.blue()>accent.green()?QStringLiteral("violet"):accent.red()>accent.green()?QStringLiteral("amber"):accent.blue()>accent.red() && accent.blue()>accent.green()*.95?QStringLiteral("blue"):QStringLiteral("green"));
     if(accent==QColor("#469DCD"))setProperty("tone",QStringLiteral("blue"));
-}
-protected:void paintEvent(QPaintEvent*) Q_DECL_OVERRIDE {
-    SurfaceCard::paintEvent(0);QPainter painter(this);painter.setRenderHint(QPainter::Antialiasing);
-    const QRectF face=QRectF(rect()).adjusted(2,2,-2,-7);QPainterPath clip;clip.addRoundedRect(face,14,14);painter.setClipPath(clip);
-    QLinearGradient tint(0,face.top(),0,qMin(qreal(160),face.bottom()));QColor color=m_accent;color.setAlpha(Theme::isDark(this)?17:10);tint.setColorAt(0,color);color.setAlpha(0);tint.setColorAt(1,color);painter.fillPath(clip,tint);
 }
 private:QColor m_accent;
 };
@@ -89,9 +84,9 @@ static QFrame *candidatePanel(const DriverCandidate &d,bool demo,bool verified,Q
     QString heading=d.status==QStringLiteral("installed")?
            (verified?tr("INSTALLED DRIVER","التعريف المثبت"):tr("CURRENT DRIVER","التعريف الحالي")):
            (d.status==QStringLiteral("recommended")?(demo?tr("RECOMMENDED - DEMO","موصى به — توضيحي"):tr("RECOMMENDED DRIVER","التعريف الموصى به")):(demo?tr("ALTERNATIVE - DEMO","بديل — توضيحي"):tr("AVAILABLE DRIVER","تعريف متاح")));
-    QHBoxLayout *title=new QHBoxLayout;QLabel *symbol=new QLabel(card);symbol->setPixmap(VectorIcons::pixmap(installed?QStringLiteral("monitor"):QStringLiteral("shield"),accent,23));title->addWidget(symbol);
+    QHBoxLayout *title=new QHBoxLayout;QLabel *symbol=new QLabel(card);VectorIcons::show(symbol,installed?QStringLiteral("monitor"):QStringLiteral("shield"),accent,23);title->addWidget(symbol);
     const QColor headingInk=Theme::isDark(parent)?accent.lighter(135):accent.darker(140);
-    QLabel *caption=addText(heading,"detailHeading",card);caption->setStyleSheet(QStringLiteral("color:%1;background:transparent;font-size:13px;font-weight:600;").arg(headingInk.name()));title->addWidget(caption,1);box->addLayout(title);
+    QLabel *caption=addText(heading,"detailHeading",card);caption->setStyleSheet(QStringLiteral("color:%1;background:transparent;font-size:13px;font-weight:700;").arg(headingInk.name()));title->addWidget(caption,1);box->addLayout(title);
     QLabel *version=addText(d.version.isEmpty()?QStringLiteral("—"):d.version,"detailVersion",card);version->setProperty("keepLtr",true);version->setProperty("skipTranslation",true);version->setLayoutDirection(Qt::LeftToRight);version->setAlignment(Qt::AlignAbsolute|(UiLanguage::isRtl()?Qt::AlignRight:Qt::AlignLeft));box->addWidget(version);
     if(!technical){if(!installed && d.engineToken && d.matchStars){QHBoxLayout *rating=new QHBoxLayout;rating->addWidget(new MatchStars(d.matchStars,card));rating->addStretch();box->addLayout(rating);}else box->addSpacing(22);}
     QGridLayout *fields=new QGridLayout();
@@ -144,7 +139,7 @@ DriverDetailsDialog::DriverDetailsDialog(const DriverEntry &entry,bool demo,bool
     content->setSpacing(13);
     QHBoxLayout *header=new QHBoxLayout();
     QLabel *icon=new QLabel(body);
-    icon->setPixmap(VectorIcons::pixmap(VectorIcons::forDeviceClass(entry.device.classKey()+QStringLiteral(" ")+entry.device.name),QColor("#18A9B6"),36));
+    VectorIcons::show(icon,VectorIcons::forDeviceClass(entry.device.classKey()+QStringLiteral(" ")+entry.device.name),QColor("#18A9B6"),36);
     header->addWidget(icon);
     QVBoxLayout *headText=new QVBoxLayout();
     headText->setSpacing(4);
@@ -187,7 +182,7 @@ DriverDetailsDialog::DriverDetailsDialog(const DriverEntry &entry,bool demo,bool
     QVBoxLayout *hw=new QVBoxLayout(hardware);hw->setContentsMargins(0,12,0,0);hw->setSpacing(13);
     const QStringList hardwareTitles=QStringList()<<UiLanguage::text(QStringLiteral("Device instance ID"),QString::fromUtf8("معرّف مثيل الجهاز"))<<UiLanguage::text(QStringLiteral("Hardware ID"),QString::fromUtf8("معرّف الجهاز"))<<UiLanguage::text(QStringLiteral("Windows PnP problem"),QString::fromUtf8("حالة الجهاز في ويندوز"));
     const QStringList hardwareValues=QStringList()<<entry.device.instanceId<<entry.device.hardwareId<<(entry.device.hasProblem?UiLanguage::text(QStringLiteral("Code %1"),QString::fromUtf8("رمز %1")).arg(entry.device.problemCode):UiLanguage::text(QStringLiteral("None reported"),QString::fromUtf8("لا توجد مشكلات مسجّلة")));
-    for(int i=0;i<3;++i){const QColor tone=i==0?QColor("#469DCD"):i==1?QColor("#9C88D1"):entry.device.hasProblem?QColor("#D7A14C"):QColor("#23B9A6");QFrame *card=new ComparisonCard(tone,hardware);card->setObjectName(QStringLiteral("hardwareIdentityCard"));QVBoxLayout *stack=new QVBoxLayout(card);stack->setContentsMargins(20,18,20,18);stack->setSpacing(11);QHBoxLayout *caption=new QHBoxLayout;QLabel *mark=new QLabel(card);mark->setPixmap(VectorIcons::pixmap(i==2?QStringLiteral("shield"):QStringLiteral("chip"),tone,23));caption->addWidget(mark);caption->addWidget(addText(hardwareTitles[i],"sectionTitle",card),1);stack->addLayout(caption);QLabel *value=addText(hardwareValues[i].isEmpty()?QStringLiteral("—"):hardwareValues[i],"bodyText",card);value->setObjectName(QStringLiteral("hardwareIdentityValue"));value->setStyleSheet(QStringLiteral("background:transparent;color:%1;font-size:13px;font-weight:400;").arg(Theme::color("text",Theme::isDark(hardware)).name()));value->setProperty("keepLtr",i<2);value->setProperty("skipTranslation",true);if(i<2)value->setLayoutDirection(Qt::LeftToRight);value->setAlignment(Qt::AlignAbsolute|(arabic?Qt::AlignRight:Qt::AlignLeft));stack->addWidget(value);hw->addWidget(card);}
+    for(int i=0;i<3;++i){const QColor tone=i==0?QColor("#469DCD"):i==1?QColor("#9C88D1"):entry.device.hasProblem?QColor("#D7A14C"):QColor("#23B9A6");QFrame *card=new ComparisonCard(tone,hardware);card->setObjectName(QStringLiteral("hardwareIdentityCard"));QVBoxLayout *stack=new QVBoxLayout(card);stack->setContentsMargins(20,18,20,18);stack->setSpacing(11);QHBoxLayout *caption=new QHBoxLayout;QLabel *mark=new QLabel(card);VectorIcons::show(mark,i==2?QStringLiteral("shield"):QStringLiteral("chip"),tone,23);caption->addWidget(mark);caption->addWidget(addText(hardwareTitles[i],"sectionTitle",card),1);stack->addLayout(caption);QLabel *value=addText(hardwareValues[i].isEmpty()?QStringLiteral("—"):hardwareValues[i],"bodyText",card);value->setObjectName(QStringLiteral("hardwareIdentityValue"));value->setStyleSheet(QStringLiteral("background:transparent;color:%1;font-size:13px;font-weight:400;").arg(Theme::color("text",Theme::isDark(hardware)).name()));value->setProperty("keepLtr",i<2);value->setProperty("skipTranslation",true);if(i<2)value->setLayoutDirection(Qt::LeftToRight);value->setAlignment(Qt::AlignAbsolute|(arabic?Qt::AlignRight:Qt::AlignLeft));stack->addWidget(value);hw->addWidget(card);}
     hw->addStretch(1);
     QWidget *technical=page(arabic?QString::fromUtf8("بيانات المحرك"):QStringLiteral("Engine details"));
     QVBoxLayout *technicalBox=new QVBoxLayout(technical);technicalBox->setContentsMargins(0,12,0,0);

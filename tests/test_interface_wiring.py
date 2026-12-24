@@ -8,23 +8,23 @@ class InterfaceWiringTests(unittest.TestCase):
   for token in ('Qt::Popup','m_filter->setPlaceholderText','void SearchableLanguageCombo::filterItems(',
                 'm_popup->show()','setCurrentIndex(index)'):
    self.assertIn(token,source)
-  self.assertIn('m_language=new SearchableLanguageCombo(panel);',read('src/main_window.cpp'))
+  self.assertIn('m_language=new SearchableLanguageCombo(',read('src/main_window.cpp'))
   self.assertIn('OriginLanguages::available(',read('src/main_window.cpp'))
   self.assertIn('filterKeys=QStringList()',read('src/driver_workspace.cpp'))
   self.assertIn('Sidebar::applyOriginLanguage(',read('src/sidebar.cpp'))
  def test_win32_popup_rounded_with_alpha_and_paint(self):
   pop=read('src/premium_popover.cpp')
-  for token in ('setAttribute(Qt::WA_TranslucentBackground,true)', 'drawRoundedRect(', 'Qt::NoDropShadowWindowHint','m_dark?QColor'):
+  for token in ('setAttribute(Qt::WA_TranslucentBackground,true)', 'drawRoundedRect(', 'Qt::NoDropShadowWindowHint','popupColor(m_dark)'):
    self.assertIn(token,pop)
   self.assertNotIn('setMask(QRegion(',pop)
   self.assertIn('m_installPopup->setDark(dark)',read('src/driver_workspace.cpp'))
  def test_metrics_and_controls_have_separate_rows(self):
   ui=read('src/driver_workspace.cpp')
   self.assertIn('QVBoxLayout *summaryLayout=new QVBoxLayout(summary)',ui)
-  self.assertIn('summaryActions->addWidget(m_installOptions)',ui)
-  self.assertIn('summaryActions->addWidget(m_all)',ui)
-  self.assertIn('summaryActions->addWidget(m_none)',ui)
-  self.assertIn('summaryRow->addWidget(card)',ui)
+  self.assertIn('filterDetails->addWidget(m_installOptions)',ui)
+  self.assertIn('filterDetails->addWidget(m_all)',ui)
+  self.assertIn('filterDetails->addWidget(m_none)',ui)
+  self.assertIn('summaryRow->addWidget(card,2)',ui)
  def test_build_entry_point_requires_static_dependencies_and_does_not_autolaunch(self):
   source=read('tools/build.ps1')
   self.assertIn('bootstrap_fonts.py',source)

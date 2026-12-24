@@ -44,9 +44,13 @@ void EngineBridge::requestLoadSnapshot(const QString &file){
     m_worker->paths.snapshotFile=file.toStdWString();
     m_worker->resetRequest();m_worker->job=OriginWorker::Scan;m_pending=true;m_worker->start();
 }
-bool EngineBridge::requestInstallation(const sdiomodern::InstallPlan& plan){
+bool EngineBridge::requestInstallation(const sdiomodern::InstallPlan& plan,const QString &backupRoot){
     if(isBusy() || !canInstall()){emit engineError(QStringLiteral("Native installation is not enabled in this build."));return false;}
-    m_worker->resetRequest();m_worker->job=OriginWorker::Install;m_worker->plan=plan;m_pending=true;m_worker->start();return true;
+    m_worker->resetRequest();m_worker->job=OriginWorker::Install;m_worker->plan=plan;m_worker->backupRoot=backupRoot;m_pending=true;m_worker->start();return true;
+}
+bool EngineBridge::requestDriverRestore(const DriverBackup::Record &record,const QString &backupRoot){
+    if(isBusy() || !canInstall())return false;
+    m_worker->resetRequest();m_worker->job=OriginWorker::RestoreDriver;m_worker->backup=record;m_worker->backupRoot=backupRoot;m_pending=true;m_worker->start();return true;
 }
 void EngineBridge::requestStopAfterCurrent(){m_worker->stopAfterCurrent();}
 void EngineBridge::requestSnapshot(const QString& path){
@@ -58,7 +62,7 @@ void EngineBridge::completed(){
     m_worker->paths.forceReindex=false;m_worker->paths.indexTextDirectory.clear();
     if(!m_worker->error.isEmpty()){emit engineError(m_worker->error);return;}
     if(m_worker->job==OriginWorker::Scan)emit nativeSnapshotReady(m_worker->output);
-    else if(m_worker->job==OriginWorker::Install)emit nativeInstallationFinished(m_worker->installation);
+    else if(m_worker->job==OriginWorker::Install || m_worker->job==OriginWorker::RestoreDriver)emit nativeInstallationFinished(m_worker->installation);
     else if(m_worker->job==OriginWorker::SaveSnapshot)emit snapshotSaved(QString::fromStdWString(m_worker->snapshotFile));
     else emit toolFinished(m_worker->job==OriginWorker::Restore?QStringLiteral("Windows completed the restore point."):QString::fromStdWString(m_worker->snapshotFile));
 }

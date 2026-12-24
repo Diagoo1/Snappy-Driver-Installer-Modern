@@ -27,11 +27,11 @@ ScanOverlay::ScanOverlay(QWidget *parent)
         label->setAttribute(Qt::WA_TransparentForMouseEvents);
         label->setStyleSheet(QStringLiteral("background:transparent;color:#FFFFFF;"));
     }
-    QFont title(UiFont::family(),19,QFont::DemiBold);
+    QFont title(UiFont::family());title.setPixelSize(24);title.setWeight(QFont::Bold);
     m_title->setFont(title);
-    QFont stage(UiFont::family(),11);
+    QFont stage(UiFont::family());stage.setPixelSize(14);
     m_stage->setFont(stage);
-    QFont small(UiFont::family(),9);
+    QFont small(UiFont::family());small.setPixelSize(12);
     m_caption->setFont(small);
     m_caption->setText(QStringLiteral("Snappy Driver Installer  |  UI: Tarek Sadek"));
     m_timer->setInterval(33);

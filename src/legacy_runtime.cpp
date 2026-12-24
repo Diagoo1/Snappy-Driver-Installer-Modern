@@ -73,7 +73,7 @@ struct Runtime {
     void checkUpdates(){const QUrl url=activeTorrent?QUrl(QStringLiteral("https://www.glenn.delahoy.com/downloads/sdio/Drivers.torrent")):OnlinePackages::officialMetadataUrl(libraryFamily(QString::fromStdWString(paths.drivers),resolveIndexDirectory(QString::fromStdWString(paths.indexes),QString::fromStdWString(paths.drivers))));torrent=OnlinePackages::parse(OnlinePackages::fetchMetadata(url,stop));torrent.transfer=transfer;updatesReady=true;}
     void download(const QString &target,const QString &choice){
         if(target==QStringLiteral("app")){
-            const auto release=AppUpdate::latest(repository,stop);const QString folder=QDir(QString::fromStdWString(paths.logDirectory)).filePath(QStringLiteral("application-update"));if(!QDir().mkpath(folder))fail(QStringLiteral("Cannot create the application download folder."));stagedApp=QDir(folder).filePath(QStringLiteral("SnappyDriverInstaller-TS.exe"));AppUpdate::downloadVerified(release,stagedApp,stop);outcomes.insert(QStringLiteral("downloadedApplication"),stagedApp);return;
+            const auto release=AppUpdate::latest(repository,stop);const QString folder=QDir(QString::fromStdWString(paths.logDirectory)).filePath(QStringLiteral("application-update"));if(!QDir().mkpath(folder))fail(QStringLiteral("Cannot create the application download folder."));stagedApp=QDir(folder).filePath(QStringLiteral("SnappyDriverInstaller.exe"));AppUpdate::downloadVerified(release,stagedApp,stop);outcomes.insert(QStringLiteral("downloadedApplication"),stagedApp);return;
         }
         if(!updatesReady)checkUpdates();QVector<int> files;QStringList needed;
         if(target==QStringLiteral("driverpacks") && choice!=QStringLiteral("all")){

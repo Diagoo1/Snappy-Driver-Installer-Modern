@@ -5,8 +5,8 @@
 ## التحقق والتنفيذ
 
 ```
-SnappyDriverInstaller-TS.exe --validate-script plan.txt --legacy-report validation.json
-SnappyDriverInstaller-TS.exe -script:plan.txt parameter1 --legacy-report result.json
+SnappyDriverInstaller.exe --validate-script plan.txt --legacy-report validation.json
+SnappyDriverInstaller.exe -script:plan.txt parameter1 --legacy-report result.json
 ```
 
 الأول يحلل البرنامج دون أوامر أو تثبيت أو تنزيل أو إعادة تشغيل. الثاني ينفذ الملف الصريح. يدعم UTF-8 وUTF-16 والاقتباس، `%NAME%` للبيئة، `%0` لمسار السكربت و`%1` إلى `%9` للمعاملات. يفحص العلامات والقفزات قبل التنفيذ، ويحد حجم الملفات ودوران التعليمات.

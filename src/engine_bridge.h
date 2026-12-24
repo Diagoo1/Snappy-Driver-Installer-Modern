@@ -18,7 +18,9 @@ public:
     int previewVersion()const;
     int previewArchitecture()const;
     void requestLoadSnapshot(const QString &file);
-    bool requestInstallation(const sdiomodern::InstallPlan& plan);
+    bool requestInstallation(const sdiomodern::InstallPlan& plan,const QString &backupRoot=QString());
+    // hardwareId in the record must come from DriverBackup::restoreTarget.
+    bool requestDriverRestore(const DriverBackup::Record&,const QString &backupRoot);
     void requestStopAfterCurrent();
     void requestSnapshot(const QString& file);
     void requestExtraction(const sdiomodern::InstallPlan&,const QString &folder);

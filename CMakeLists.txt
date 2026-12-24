@@ -6,7 +6,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 find_package(Qt5 5.6 REQUIRED COMPONENTS Widgets Svg)
-add_executable(SnappyDriverInstaller-TS
+add_executable(SnappyDriverInstaller
   src/automation_plan.cpp src/automation_plan.h
   src/portable_library.cpp src/portable_library.h
   src/about_page.cpp src/about_page.h
@@ -22,7 +22,7 @@ add_executable(SnappyDriverInstaller-TS
   src/single_instance.h
   src/scan_report.cpp
   src/main_window.cpp
-  src/scan_overlay.cpp src/searchable_language_combo.cpp
+  src/scan_overlay.cpp src/searchable_language_combo.cpp src/accent_picker.cpp src/accent_picker.h
   src/system_profile.cpp
   src/pnp_probe.cpp
   src/origin_languages.cpp
@@ -30,6 +30,7 @@ add_executable(SnappyDriverInstaller-TS
   src/device_scanner.cpp
   src/engine_bridge.cpp
   src/origin_worker.cpp
+  src/driver_backup.cpp src/driver_backup.h src/driver_restore_dialog.cpp src/driver_restore_dialog.h
   native/plan_validation.cpp
   native/origin_unavailable.cpp
   src/premium_popover.cpp
@@ -76,10 +77,10 @@ add_executable(SnappyDriverInstaller-TS
   src/driver_row_delegate.h
   src/title_bar.h
 )
-target_compile_definitions(SnappyDriverInstaller-TS PRIVATE QT_NO_CAST_FROM_ASCII)
-target_link_libraries(SnappyDriverInstaller-TS Qt5::Widgets Qt5::Svg)
+target_compile_definitions(SnappyDriverInstaller PRIVATE QT_NO_CAST_FROM_ASCII)
+target_link_libraries(SnappyDriverInstaller Qt5::Widgets Qt5::Svg)
 if(WIN32)
-  target_link_libraries(SnappyDriverInstaller-TS setupapi cfgmgr32 advapi32 ole32 wininet)
+  target_link_libraries(SnappyDriverInstaller setupapi cfgmgr32 advapi32 ole32 wininet)
 endif()
 
 # This CMake target is UI-only. Native Windows integration uses the reviewed

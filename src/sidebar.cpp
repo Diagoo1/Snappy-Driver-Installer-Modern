@@ -27,7 +27,7 @@ SidebarItem::SidebarItem(const QString &symbol,QWidget *parent)
     setAutoExclusive(false);
     setCursor(Qt::PointingHandCursor);
     setFocusPolicy(Qt::StrongFocus);
-    setFixedHeight(66);
+    setFixedHeight(50);
     setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Fixed);
     m_animation->setDuration(150);
     m_animation->setEasingCurve(QEasingCurve::OutCubic);
@@ -61,27 +61,27 @@ void SidebarItem::paintEvent(QPaintEvent *)
     const bool active=isChecked(),rtl=layoutDirection()==Qt::RightToLeft;
     const bool shared=property("sharedNavigation").toBool();
     if (active && !shared) {
-        p.setPen(Qt::NoPen);p.setBrush(Theme::color("sidebarMiddle").lighter(145));p.drawRoundedRect(rect().adjusted(8,4,-8,-4),12,12);
+        p.setPen(Qt::NoPen);p.setBrush(Theme::color("sidebarMiddle").lighter(145));p.drawRoundedRect(rect().adjusted(8,3,-8,-3),10,10);
         p.setBrush(Theme::color("accentSoft"));
         p.drawRoundedRect(QRectF(rtl?width()-6:2,(height()-32)/2.0,4,32),2,2);
     }
     if (m_hover>0.001 && !shared) {
         QColor hover=Theme::color("accentSoft");hover.setAlphaF(m_hover * (active ? 0.18 : 0.29));
-        p.setPen(Qt::NoPen);p.setBrush(hover);p.drawRoundedRect(rect().adjusted(8,4,-8,-4),12,12);
+        p.setPen(Qt::NoPen);p.setBrush(hover);p.drawRoundedRect(rect().adjusted(8,3,-8,-3),10,10);
     }
-    if (isDown() && !shared) {p.setPen(Qt::NoPen);p.setBrush(QColor(1,22,41,42));p.drawRoundedRect(rect().adjusted(8,4,-8,-4),12,12);}
-    const int iconSize=24;
+    if (isDown() && !shared) {p.setPen(Qt::NoPen);p.setBrush(QColor(1,22,41,42));p.drawRoundedRect(rect().adjusted(8,3,-8,-3),10,10);}
+    const int iconSize=22;
     const qreal openness=qBound(0.0,(width()-84)/140.0,1.0);
     const int logicalX=qRound(30-5*openness);
     const int ix=rtl?width()-logicalX-iconSize:logicalX;
     const int iy=(height()-iconSize)/2;
-    const QColor ink=active ? QColor("#FFFFFF") : QColor("#B2D1E2");
+    const QColor ink=active ? QColor("#FFFFFF") : QColor("#B9CBD6");
     VectorIcons::paint(&p,m_iconName,QRectF(ix,iy,iconSize,iconSize),ink);
     const qreal labelOpacity=qBound(0.0,(width()-100)/100.0,1.0);
     if (labelOpacity>.001) {
         p.setOpacity(labelOpacity);
-        QFont f=font(); f.setFamily(UiFont::family()); f.setPointSize(10);
-        f.setWeight(active ? QFont::DemiBold : QFont::Normal);
+        QFont f=font(); f.setFamily(UiFont::family()); f.setPixelSize(14);
+        f.setWeight(active ? QFont::Bold : QFont::Normal);
         p.setFont(f);
         p.setPen(ink);
         const QRect textRect(rtl?12:ix+iconSize+15,0,qMax(8,width()-(logicalX+iconSize+22)),height());
@@ -112,7 +112,7 @@ Sidebar::Sidebar(QWidget *parent)
     m_layout->addStretch(1);
     QFrame *sep=new QFrame(this);
     sep->setFixedHeight(1);
-    sep->setStyleSheet(QStringLiteral("background:#276A8D;border:none;"));
+    sep->setStyleSheet(QStringLiteral("background:#24404E;border:none;"));
     m_layout->addWidget(sep);
     makeButton(3,QStringLiteral("Settings"),QString::fromUtf8("الإعدادات"),QStringLiteral("settings"));
     makeButton(5,QStringLiteral("About"),QString::fromUtf8("حول البرنامج"),QStringLiteral("info"));
@@ -148,14 +148,14 @@ void Sidebar::paintEvent(QPaintEvent *)
     p.setRenderHint(QPainter::Antialiasing);
     p.setPen(Qt::NoPen);
     if(m_activeY>=0){
-        const QRectF active(8,m_activeY+4,width()-16,58);QPainterPath activePath;activePath.addRoundedRect(active,12,12);
+        const QRectF active(8,m_activeY+3,width()-16,44);QPainterPath activePath;activePath.addRoundedRect(active,10,10);
         QColor fill=Theme::color("sidebarMiddle").lighter(145);for(SidebarItem *button:m_buttons)if(button->isChecked() && button->isDown()){fill=fill.darker(108);break;}
-        p.fillPath(activePath,fill);
-        if(m_hoverY>=0 && m_hoverOpacity>.001){QPainterPath hoverPath;hoverPath.addRoundedRect(QRectF(8,m_hoverY+4,width()-16,58),12,12);QColor hover(Qt::white);hover.setAlpha(qRound(24*m_hoverOpacity));p.fillPath(hoverPath.subtracted(activePath),hover);}
-        p.setBrush(Theme::color("accentSoft"));p.drawRoundedRect(QRectF(layoutDirection()==Qt::RightToLeft?width()-6:2,m_activeY+17,4,32),2,2);
+        QColor tail=fill;tail.setAlpha(120);const bool rtl=layoutDirection()==Qt::RightToLeft;QLinearGradient glow(rtl?active.right():active.left(),0,rtl?active.left():active.right(),0);glow.setColorAt(0,fill);glow.setColorAt(1,tail);p.fillPath(activePath,glow);
+        if(m_hoverY>=0 && m_hoverOpacity>.001){QPainterPath hoverPath;hoverPath.addRoundedRect(QRectF(8,m_hoverY+3,width()-16,44),10,10);QColor hover(Qt::white);hover.setAlpha(qRound(24*m_hoverOpacity));p.fillPath(hoverPath.subtracted(activePath),hover);}
+        p.setBrush(Theme::color("accentSoft"));p.drawRoundedRect(QRectF(layoutDirection()==Qt::RightToLeft?width()-5:2,m_activeY+15,3,20),1.5,1.5);
     }
     // The top-level window paints the sidebar surface once at the outer edge.
-    p.setPen(QColor(255,255,255,18));
+    p.setPen(QColor(255,255,255,10));
     const int x=layoutDirection()==Qt::RightToLeft?0:width()-1;
     p.drawLine(x,0,x,height());
 }

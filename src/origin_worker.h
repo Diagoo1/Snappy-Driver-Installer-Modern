@@ -7,19 +7,22 @@
 #include <atomic>
 #include <memory>
 #include "../native/origin_api.h"
+#include "driver_backup.h"
 Q_DECLARE_METATYPE(sdiomodern::Snapshot)
 Q_DECLARE_METATYPE(sdiomodern::Event)
 Q_DECLARE_METATYPE(sdiomodern::InstallReport)
 class OriginWorker : public QThread {
     Q_OBJECT
 public:
-    enum Job { Scan, Install, SaveSnapshot, Extract, Restore, Backup, DeviceList };
+    enum Job { Scan, Install, SaveSnapshot, Extract, Restore, Backup, DeviceList, RestoreDriver };
     explicit OriginWorker(QObject* parent=0);
     ~OriginWorker();
     Job job;
     sdiomodern::Paths paths;
     sdiomodern::InstallPlan plan;
     std::wstring snapshotFile;
+    QString backupRoot; // empty: do not keep the drivers being replaced
+    DriverBackup::Record backup;
     sdiomodern::Snapshot output;
     sdiomodern::InstallReport installation;
     QString error;

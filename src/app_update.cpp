@@ -43,7 +43,7 @@ Release parseRelease(const QJsonObject &data,const QString &repository,bool acce
     Release result;result.version=data.value(QStringLiteral("tag_name")).toString();version(result.version);
     const QString prefix=QStringLiteral("https://github.com/")+repository+QStringLiteral("/releases/");result.page=data.value(QStringLiteral("html_url")).toString();if(!result.page.startsWith(prefix))fail("The release does not belong to the configured repository.");
     for(const auto &value:data.value(QStringLiteral("assets")).toArray()){
-        const auto asset=value.toObject();if(asset.value(QStringLiteral("name")).toString()!=QStringLiteral("SnappyDriverInstaller-TS.exe"))continue;
+        const auto asset=value.toObject();if(asset.value(QStringLiteral("name")).toString()!=QStringLiteral("SnappyDriverInstaller.exe"))continue;
         if(!result.url.isEmpty())fail("Duplicate release executables.");result.url=asset.value(QStringLiteral("browser_download_url")).toString();result.size=qint64(asset.value(QStringLiteral("size")).toDouble());
         const QString digest=asset.value(QStringLiteral("digest")).toString();if(!QRegularExpression(QStringLiteral("^sha256:[0-9a-f]{64}$")).match(digest).hasMatch())fail("GitHub did not provide the required SHA-256 digest.");result.sha256=digest.mid(7).toLatin1();
         const QUrl url(result.url);if(!result.url.startsWith(prefix+QStringLiteral("download/")) || !url.userInfo().isEmpty() || !url.query().isEmpty() || !url.fragment().isEmpty() || result.size<1024 || result.size>128*1024*1024)fail("Invalid release asset.");
@@ -62,6 +62,8 @@ Release newestRelease(const QJsonArray &list,const QString &repository,bool acce
     if(best.isEmpty())fail("No release is published yet. Open Browse releases in Settings.");
     return parseRelease(best,repository,acceptBeta);
 }
+// Copies up to 0.23.11 were named -TS; an updated copy keeps the name it has on disk.
+static bool applicationName(const QString &path){const QString name=QFileInfo(path).fileName();return name==QStringLiteral("SnappyDriverInstaller.exe") || name==QStringLiteral("SnappyDriverInstaller-TS.exe");}
 static bool executable(const QString &path){QFile file(path);if(!file.open(QIODevice::ReadOnly) || file.size()<1024)return false;const QByteArray head=file.read(64);if(!head.startsWith("MZ"))return false;const quint32 offset=qFromLittleEndian<quint32>(reinterpret_cast<const uchar*>(head.constData()+60));if(offset>quint64(file.size()-24) || !file.seek(offset))return false;const auto pe=file.read(24);return pe.size()==24 && pe.startsWith(QByteArray("PE\0\0",4)) && qFromLittleEndian<quint16>(reinterpret_cast<const uchar*>(pe.constData()+4))==0x14c;}
 static QByteArray hashFile(const QString &path){QFile file(path);if(!file.open(QIODevice::ReadOnly))fail("Cannot read the update executable.");QCryptographicHash hash(QCryptographicHash::Sha256);if(!hash.addData(&file))fail("Cannot verify the update executable.");return hash.result().toHex();}
 void replaceVerified(const QString &target,const QString &source,const QByteArray &digest){
@@ -119,7 +121,7 @@ void check(QWidget *parent,const QString &repository){
         if(!projectMessage(parent,text(QStringLiteral("Application update")),text(QStringLiteral("Download version %1 from %2? The executable will be checked against GitHub's SHA-256 digest before it can replace the application.")).arg(release.version,repository),true,UiLanguage::isRtl()))return;
         QTemporaryDir temporary(QDir::temp().filePath(QStringLiteral("sdi-update-XXXXXX")));if(!temporary.isValid())fail("Cannot create private update staging.");const QString staged=QDir(temporary.path()).filePath(QStringLiteral("verified-update.exe"));
         Worker downloading;downloading.operation=[&]{QSaveFile file(staged);if(!file.open(QIODevice::WriteOnly))fail("Cannot create the staged update file.");fetch(QUrl(release.url),downloading.stop,&file,release.size,release.sha256);if(!file.commit() || !executable(staged))fail("The verified release is not a supported portable executable.");};if(!wait(parent,downloading,text(QStringLiteral("Downloading and verifying the application update..."))))return;
-        const QString target=QCoreApplication::applicationFilePath();if(QFileInfo(target).fileName()!=QStringLiteral("SnappyDriverInstaller-TS.exe"))fail("Restore the portable executable's original filename before updating.");
+        const QString target=QCoreApplication::applicationFilePath();if(!applicationName(target))fail("Restore the portable executable's original filename before updating.");
         QTemporaryFile probe(QDir(QFileInfo(target).absolutePath()).filePath(QStringLiteral(".sdi-update-check-XXXXXX")));if(!probe.open())fail("The application folder is not writable. Move the portable application to a writable folder or run it with the necessary permissions.");probe.close();probe.remove();
         if(!projectMessage(parent,text(QStringLiteral("Update ready")),text(QStringLiteral("Version %1 is downloaded and verified. Restart the application to apply it now?")).arg(release.version),true,UiLanguage::isRtl()))return;
         const QString helper=QDir(temporary.path()).filePath(QStringLiteral("apply-update.exe"));if(!QFile::copy(target,helper))fail("Cannot stage the update helper.");
@@ -129,7 +131,7 @@ void check(QWidget *parent,const QString &repository){
 static int applyFiles(const QStringList &arguments){
     if(arguments.size()!=6 || arguments[1]!=QStringLiteral("--apply-update"))return 2;
     const QString target=arguments[2],source=arguments[3],digest=arguments[4],directory=QCoreApplication::applicationDirPath();bool ok=false;const quint32 pid=arguments[5].toUInt(&ok);
-    if(!ok || !pid || QFileInfo(target).fileName()!=QStringLiteral("SnappyDriverInstaller-TS.exe") || QFileInfo(source).absolutePath()!=directory || QFileInfo(source).fileName()!=QStringLiteral("verified-update.exe") || !QFileInfo(directory).fileName().startsWith(QStringLiteral("sdi-update-")) || !QRegularExpression(QStringLiteral("^[0-9a-f]{64}$")).match(digest).hasMatch())return 2;
+    if(!ok || !pid || !applicationName(target) || QFileInfo(source).absolutePath()!=directory || QFileInfo(source).fileName()!=QStringLiteral("verified-update.exe") || !QFileInfo(directory).fileName().startsWith(QStringLiteral("sdi-update-")) || !QRegularExpression(QStringLiteral("^[0-9a-f]{64}$")).match(digest).hasMatch())return 2;
     try{if(!executable(target) || !executable(source) || hashFile(source)!=digest.toLatin1())return 3;
 #ifdef Q_OS_WIN
         HANDLE parent=OpenProcess(SYNCHRONIZE,FALSE,pid);if(!parent)return 4;const DWORD ended=WaitForSingleObject(parent,60000);CloseHandle(parent);if(ended!=WAIT_OBJECT_0)return 4;

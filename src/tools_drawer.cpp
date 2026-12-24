@@ -24,7 +24,7 @@ ToolsDrawer::ToolsDrawer(QWidget *parent)
     setObjectName(QStringLiteral("toolsOverlay"));
     setFocusPolicy(Qt::StrongFocus);
     setAttribute(Qt::WA_TranslucentBackground);
-    m_panel->setObjectName(QStringLiteral("toolsDrawerPanel"));
+    m_panel->setObjectName(QStringLiteral("toolsDrawerPanel"));m_panel->setProperty("darkMode",true); // the drawer is dark in both themes
     m_panel->setAttribute(Qt::WA_StyledBackground,true);
     QVBoxLayout *panel=new QVBoxLayout(m_panel);
     panel->setContentsMargins(0,0,0,14);
@@ -36,7 +36,7 @@ ToolsDrawer::ToolsDrawer(QWidget *parent)
     topLine->setContentsMargins(24,0,14,0);
     topLine->setSpacing(9);
     QLabel *symbol=new QLabel(top);
-    symbol->setPixmap(VectorIcons::pixmap(QStringLiteral("sliders"),QColor("#B7F4ED"),23));
+    VectorIcons::show(symbol,QStringLiteral("sliders"),QColor("#B7F4ED"),23);
     symbol->setFixedSize(28,28);
     topLine->addWidget(symbol);
     m_title=new QLabel(QStringLiteral("Tools & utilities"),top);
@@ -50,7 +50,7 @@ ToolsDrawer::ToolsDrawer(QWidget *parent)
     m_close->setCursor(Qt::PointingHandCursor);
     m_close->setToolTip(QStringLiteral("Close tools panel (Esc)"));
     topLine->addWidget(m_close);
-    top->setFixedHeight(69);
+    top->setFixedHeight(60);
     panel->addWidget(top);
     connect(m_close,&QToolButton::clicked,this,&ToolsDrawer::closeDrawer);
 
@@ -72,6 +72,7 @@ ToolsDrawer::ToolsDrawer(QWidget *parent)
     addRow(stack,QStringLiteral("load-snapshot"),QStringLiteral("Load snapshot (read only)..."),QString::fromUtf8("تحميل لقطة للعرض فقط..."),QStringLiteral("folder"));
     addRow(stack,QStringLiteral("extract"),QStringLiteral("Extract drivers..."),QString::fromUtf8("استخراج التعريفات..."),QStringLiteral("install"));
     addRow(stack,QStringLiteral("restore"),QStringLiteral("Create Restore Point"),QString::fromUtf8("إنشاء نقطة استعادة"),QStringLiteral("restore"));
+    addRow(stack,QStringLiteral("restore-driver"),QStringLiteral("Restore previous drivers..."),QString::fromUtf8("استرجاع التعريفات السابقة..."),QStringLiteral("refresh"));
     addRow(stack,QStringLiteral("updates"),QStringLiteral("Download indexes & packages"),QString::fromUtf8("تنزيل الفهارس والحزم"),QStringLiteral("install"));
     addRow(stack,QStringLiteral("backup"),QStringLiteral("Backup installed drivers (DISM)"),QString::fromUtf8("نسخ التعريفات المثبتة (DISM)"),QStringLiteral("save"));
     addRow(stack,QStringLiteral("reindex"),QStringLiteral("Rebuild driver indexes"),QString::fromUtf8("إعادة بناء فهارس التعريفات"),QStringLiteral("refresh"));
@@ -107,8 +108,8 @@ void ToolsDrawer::addHeading(QVBoxLayout *layout,const QString &english,const QS
 {
     QLabel *heading=new QLabel(english,m_panel);
     heading->setObjectName(QStringLiteral("toolsDrawerGroup"));
-    heading->setContentsMargins(26,17,18,8);
-    heading->setMinimumHeight(48);
+    heading->setContentsMargins(26,14,26,6);
+    heading->setMinimumHeight(40);
     layout->addWidget(heading);
     Heading h;h.label=heading;h.english=english;h.arabic=arabic;m_headings.append(h);
 }
@@ -120,12 +121,12 @@ void ToolsDrawer::addRow(QVBoxLayout *layout,const QString &key,const QString &e
     row->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
     row->setAutoRaise(true);
     row->setText(english);
-    row->setIcon(VectorIcons::icon(symbol,enabled?QColor("#D4F1F0"):QColor("#6D99A0"),20));
+    row->setIcon(VectorIcons::icon(symbol,enabled?QColor("#8FDDD3"):QColor("#6D8996"),20));
     row->setIconSize(QSize(20,20));
     row->setEnabled(enabled);
     if(!enabled)row->setToolTip(QStringLiteral("Requires SDIO engine integration. This preview does not modify drivers or Windows."));
     row->setCursor(enabled?Qt::PointingHandCursor:Qt::ArrowCursor);
-    row->setMinimumHeight(54);
+    row->setMinimumHeight(42);
     row->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Fixed);
     row->setProperty("toolId",key);
     row->setFocusPolicy(Qt::TabFocus);
@@ -167,7 +168,7 @@ void ToolsDrawer::setOpenAmount(qreal value)
 }
 void ToolsDrawer::syncPosition()
 {
-    const int w=qMin(432,qMax(310,width()-48));
+    const int w=qMin(380,qMax(310,width()-48));
     const bool rtl=layoutDirection()==Qt::RightToLeft;
     const int x=rtl?-w+qRound((w+12)*m_amount):width()-qRound((w+12)*m_amount);
     m_panel->setGeometry(x,8,w,qMax(0,height()-20));

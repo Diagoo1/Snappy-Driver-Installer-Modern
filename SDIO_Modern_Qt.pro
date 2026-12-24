@@ -4,7 +4,7 @@ QT += core gui widgets svg
 CONFIG += c++11
 CONFIG -= app_bundle
 TEMPLATE = app
-TARGET = SnappyDriverInstaller-TS
+TARGET = SnappyDriverInstaller
 DEFINES += QT_NO_CAST_FROM_ASCII
 
 SOURCES += \
@@ -22,6 +22,7 @@ SOURCES += \
     src/main_window.cpp \
     src/scan_overlay.cpp \
     src/searchable_language_combo.cpp \
+    src/accent_picker.cpp \
     src/system_profile.cpp \
     src/pnp_probe.cpp \
     src/origin_languages.cpp \
@@ -29,6 +30,7 @@ SOURCES += \
     src/device_scanner.cpp \
     src/engine_bridge.cpp \
     src/origin_worker.cpp \
+    src/driver_backup.cpp src/driver_restore_dialog.cpp \
     native/plan_validation.cpp \
     src/premium_popover.cpp \
     src/device_model.cpp \
@@ -62,6 +64,7 @@ HEADERS += \
     src/main_window.h \
     src/scan_overlay.h \
     src/searchable_language_combo.h \
+    src/accent_picker.h \
     src/system_profile.h \
     src/pnp_probe.h \
     src/origin_languages.h \
@@ -69,6 +72,7 @@ HEADERS += \
     src/device_scanner.h \
     src/engine_bridge.h \
     src/origin_worker.h \
+    src/driver_backup.h src/driver_restore_dialog.h \
     native/origin_api.h \
     src/premium_popover.h \
     src/device_model.h \

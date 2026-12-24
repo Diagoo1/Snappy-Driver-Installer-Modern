@@ -54,7 +54,26 @@ void OriginWorker::run()
             emit progress(e);
         };
         if(job==Scan){sdiomodern::Paths session=paths;session.indexes=prepareLibraryIndexes(QString::fromStdWString(paths.drivers),QString::fromStdWString(paths.indexes)).toStdWString();output=m_core->scan(session,sink);if(!paths.indexTextDirectory.empty())m_core->exportIndexText(paths.indexTextDirectory);}
-        else if(job==Install)installation=m_core->install(plan,sink,m_stop);
+        else if(job==Install){
+            if(!backupRoot.isEmpty() && DriverBackup::supported()){
+                std::shared_ptr<QString> current(new QString);const QString root=backupRoot;
+                plan.beforeInstall=[current,root](const sdiomodern::Device &device,const sdiomodern::Candidate &candidate)->std::wstring {
+                    current->clear();
+                    try{*current=DriverBackup::create(device,candidate,root).id;return std::wstring();}
+                    catch(const std::exception &e){return QString::fromLocal8Bit(e.what()).toStdWString();}
+                };
+                plan.afterInstall=[current,root](const std::wstring&,bool success){
+                    if(!current->isEmpty())try{DriverBackup::setState(*current,success?QStringLiteral("installed"):QStringLiteral("failed"),root);}catch(const std::exception&){} // the backup itself stays usable
+                };
+            }
+            installation=m_core->install(plan,sink,m_stop);
+        }
+        else if(job==RestoreDriver){
+            const QString inf=DriverBackup::restorableInf(backup,backupRoot);
+            installation=m_core->installInf(QDir::toNativeSeparators(inf).toStdWString(),backup.hardwareId.toStdWString(),sink);
+            if(!installation.items.empty() && installation.items.front().outcome==sdiomodern::Outcome::Success)
+                try{DriverBackup::setState(backup.id,QStringLiteral("restored"),backupRoot);}catch(const std::exception&){}
+        }
         else if(job==SaveSnapshot)m_core->saveSnapshot(snapshotFile);
         else if(job==Extract)snapshotFile=m_core->extract(plan,snapshotFile,sink,m_stop);
         else if(job==Restore)m_core->createRestorePoint();

@@ -8,7 +8,7 @@ The native Windows target uses C++11, **Qt 5.6.3 static**, **MinGW 4.9.2 x86**, 
 2. Run `BUILD.cmd -PrepareStaticQt` once to build the patched static Qt SDK. This downloads pinned Qt sources and takes substantial time. If a static SDK already exists in `vendor/qt-static`, skip this step.
 3. Run `BUILD.cmd` and choose the application build, or pass `-SkipSourceDownload` for an already prepared checkout. The menu also exposes static Qt preparation, matching-only builds, configuration validation and source regression checks. Font verification/bootstrap runs first. The build never launches the executable or copies files into a driver library.
 
-The installation-enabled executable is written to `dist-origin-install-test-static/SnappyDriverInstaller-TS.exe`. Installation still requires an explicit runtime action and administrator privileges; actual installation needs validation on a disposable system.
+The installation-enabled executable is written to `dist-origin-install-test-static/SnappyDriverInstaller.exe`. Installation still requires an explicit runtime action and administrator privileges; actual installation needs validation on a disposable system.
 
 Options:
 
@@ -32,7 +32,7 @@ cmake -S . -B build-review-ui -DCMAKE_BUILD_TYPE=Release
 cmake --build build-review-ui
 ```
 
-The six font weights are embedded. Cairo assets are included under OFL. Standalone Satoshi files are deliberately excluded from Git; bootstrap downloads official files and verifies `assets/fonts/PROVENANCE.json`.
+Sidra Pro Regular and Bold are included and embedded under SIL OFL 1.1; bootstrap verifies `assets/fonts/PROVENANCE.json`.
 
 ## Checks
 
@@ -53,7 +53,7 @@ Run `ui-interaction-test.exe --publication-gallery <directory>` to generate the 
 Native, offline transfer and peer fixtures live in `tests/native` and `tests/online`. PE/import checks and local diagnostic utilities are in `tools/checks`. Example:
 
 ```
-python tools/checks/audit_windows_pe.py path/to/SnappyDriverInstaller-TS.exe --single-exe --require-x86 --check-xp-imports
+python tools/checks/audit_windows_pe.py path/to/SnappyDriverInstaller.exe --single-exe --require-x86 --check-xp-imports
 ```
 
 ## إرشادات مختصرة بالعربية

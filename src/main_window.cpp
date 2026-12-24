@@ -1,4 +1,5 @@
 #include "main_window.h"
+#include "accent_picker.h"
 #include "drop_target.h"
 #include "ui_scale.h"
 #include <QMimeData>
@@ -8,6 +9,7 @@
 #include <QStandardItemModel>
 #include "ui_language.h"
 #include "restart_prompt.h"
+#include "driver_restore_dialog.h"
 #include "sharing_restore.h"
 #include "app_update.h"
 #include <QLineEdit>
@@ -181,7 +183,7 @@ MainWindow::MainWindow(bool demo,QWidget *parent)
     body->addWidget(m_sidebar);
     m_pages=new QStackedWidget(container);
     m_drivers=new DriverWorkspace(m_catalog,m_pages);
-    m_drivers->setInstallationPreferences(m_settings->value(QStringLiteral("installation/restorePointRequired"),true).toBool(),m_settings->value(QStringLiteral("installation/rebootAfter"),false).toBool());
+    m_drivers->setInstallationPreferences(m_settings->value(QStringLiteral("installation/restorePointRequired"),true).toBool(),m_settings->value(QStringLiteral("installation/rebootAfter"),false).toBool(),m_settings->value(QStringLiteral("installation/backupDrivers"),true).toBool());
     m_installation=new InstallationWorkspace(m_pages);
     m_pages->addWidget(m_drivers);           // 0
     m_pages->addWidget(createDiagnostics()); // 1
@@ -199,6 +201,7 @@ MainWindow::MainWindow(bool demo,QWidget *parent)
     m_toolsDrawer->setGeometry(0,m_titleBar->height(),width(),height()-m_titleBar->height());
     m_toolsDrawer->setMotionEnabled(!m_reduceMotion);
     connect(m_toolsDrawer,&ToolsDrawer::actionRequested,this,&MainWindow::dispatchTool);
+    connect(m_installation,&InstallationWorkspace::driverRestoreRequested,this,&MainWindow::openDriverRestore);
     connect(m_installation,&InstallationWorkspace::systemProtectionRequested,this,[this](){dispatchTool(QStringLiteral("system-protection"));});
 
     connect(m_sidebar,&Sidebar::pageRequested,this,&MainWindow::navigate);
@@ -220,13 +223,13 @@ MainWindow::MainWindow(bool demo,QWidget *parent)
     connect(m_installation,&InstallationWorkspace::stopRequested,m_engine,&EngineBridge::requestStopAfterCurrent);
     connect(m_engine,&EngineBridge::snapshotSaved,this,[this](const QString &file){
         m_scanOverlay->finish();m_titleBar->setRefreshEnabled(true);m_drivers->setBusy(false);m_probeButton->setEnabled(true);
-        m_probeStatus->setText(QStringLiteral("Original SDIO snapshot saved: ")+file);
+        setProbeStatus(QStringLiteral("Original SDIO snapshot saved: ")+file);
         if(m_closeWhenIdle)QTimer::singleShot(0,this,SLOT(close()));
     });
     connect(m_engine,&EngineBridge::toolFinished,this,[this](const QString &message){
         m_scanOverlay->finish();
         m_titleBar->setRefreshEnabled(true);m_drivers->setBusy(false);m_probeButton->setEnabled(true);
-        m_drivers->setStatus(message);m_probeStatus->setText(message);
+        m_drivers->setStatus(message);setProbeStatus(message);
         if(!m_pendingInf.isEmpty()){
             const QString wanted=m_pendingInf;m_pendingInf.clear();QDirIterator files(message,QStringList()<<QStringLiteral("*.inf"),QDir::Files,QDirIterator::Subdirectories);QString path;
             while(files.hasNext()){const QString found=files.next();if(QFileInfo(found).fileName().compare(wanted,Qt::CaseInsensitive)==0){path=found;break;}}
@@ -301,7 +304,7 @@ MainWindow::MainWindow(bool demo,QWidget *parent)
     m_motionSwitch->blockSignals(true);m_motionSwitch->setChecked(m_reduceMotion);m_motionSwitch->blockSignals(false);
     m_motionSwitch->setPosition(m_reduceMotion?1.0:0.0);
     m_darkSwitch->setMotionEnabled(!m_reduceMotion);
-    m_motionSwitch->setMotionEnabled(!m_reduceMotion);
+    m_motionSwitch->setMotionEnabled(!m_reduceMotion);m_autoTheme->setMotionEnabled(!m_reduceMotion);
     m_drivers->setDemo(m_demo);
     if(!legacySession.isEmpty()){
         sdiomodern::Paths options;options.drivers=m_driversPath.toStdWString();options.indexes=m_indexesPath.toStdWString();options.logDirectory=QDir(root).filePath(QStringLiteral("logs")).toStdWString();options.targetVersion=legacySession.value(QStringLiteral("targetVersion")).toInt();options.targetArchitecture=legacySession.value(QStringLiteral("targetArchitecture")).toInt();options.disableInstall=legacySession.value(QStringLiteral("disableInstall")).toBool();options.filterServicePacks=legacySession.value(QStringLiteral("filterServicePacks")).toBool();options.failSafe=legacySession.value(QStringLiteral("failSafe")).toBool();options.deleteExtraInf=legacySession.value(QStringLiteral("deleteExtraInf")).toBool();options.dpInst=legacySession.value(QStringLiteral("dpInst")).toBool();options.keepTempFiles=legacySession.value(QStringLiteral("keepTempFiles")).toBool();options.keepUnpackedIndex=legacySession.value(QStringLiteral("keepUnpackedIndex")).toBool();options.noLog=legacySession.value(QStringLiteral("noLog")).toBool();m_engine->setSessionOptions(options);
@@ -422,7 +425,7 @@ void MainWindow::beginScan()
         onEngineError(QStringLiteral("This UI-only build has no linked Origin core. Build the native integration target; no demonstration data will be substituted."));return;
     }
     if(!m_demo && (!QDir(m_driversPath).exists() || !QDir(m_indexesPath).exists())){
-        navigate(2);m_probeStatus->setText(QStringLiteral("Choose existing drivers and indexes folders, then click Scan with native Origin. No driver archives are bundled with the application."));return;
+        navigate(2);setProbeStatus(QStringLiteral("Choose existing drivers and indexes folders, then click Scan with native Origin. No driver archives are bundled with the application."));return;
     }
     if(!m_demo)m_catalog->invalidateNative();
     m_engine->configure(m_driversPath,m_indexesPath,QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("logs")));
@@ -498,7 +501,8 @@ void MainWindow::beginInstallation()
             t("The application or its drivers are on a network folder, and a network driver is selected. Installing it can cut the connection and stop the installation. Copy them to this computer first. Continue anyway?",
               "البرنامج أو التعريفات على مجلد شبكة، وتم تحديد تعريف شبكة. تثبيته قد يقطع الاتصال ويوقف التثبيت. الأفضل نسخها إلى هذا الجهاز أولًا. هل تريد المتابعة رغم ذلك؟"),true,m_arabic))return;
     }
-    if(!confirmDriverInstallation(this,selected,plan.createRestorePoint,alternative,m_drivers->rebootAfter(),elevated,m_arabic,m_catalog->selectedReinstalls()>0))return;
+    const bool backup=m_drivers->backupDrivers() && DriverBackup::supported();
+    if(!confirmDriverInstallation(this,selected,plan.createRestorePoint,alternative,m_drivers->rebootAfter(),elevated,m_arabic,m_catalog->selectedReinstalls()>0,backup))return;
     if(!elevated){
         m_settings->setValue(QStringLiteral("pendingSelection/items"),QJsonDocument(m_catalog->selectionState()).toJson(QJsonDocument::Compact));
         m_settings->setValue(QStringLiteral("pendingSelection/savedUtc"),QDateTime::currentDateTimeUtc());
@@ -512,7 +516,23 @@ void MainWindow::beginInstallation()
     QStringList ids;for(std::size_t i=0;i<plan.selections.size();++i)ids<<QString::fromStdWString(plan.selections[i].deviceInstanceId);
     navigate(4);m_drivers->setBusy(true);m_titleBar->setRefreshEnabled(false);
     m_installation->beginNative(selected,ids,plan.createRestorePoint);
-    if(!m_engine->requestInstallation(plan))m_installation->failNative(QStringLiteral("Native installation could not start."));
+    if(!m_engine->requestInstallation(plan,backup?DriverBackup::defaultRoot():QString()))m_installation->failNative(QStringLiteral("Native installation could not start."));
+}
+void MainWindow::openDriverRestore()
+{
+    if(m_demo || !m_engine->canInstall() || m_installation->isActive())return;
+    if(m_engine->isBusy()){projectMessage(this,t("Restore a previous driver","استرجاع تعريف سابق"),t("Wait for the current scan to finish, then try again.","انتظر انتهاء الفحص الحالي ثم حاول مرة أخرى."),false,m_arabic);return;}
+    const QString title=t("Restore a previous driver","استرجاع تعريف سابق"),root=DriverBackup::defaultRoot();const bool elevated=UiScale::administrator();
+    DriverBackup::Record record;if(!chooseDriverRestore(this,root,elevated,&record))return;
+    if(!elevated){
+        saveSettings();const QString error=UiScale::restartElevated();if(error.isEmpty()){QCoreApplication::quit();return;}
+        projectMessage(this,t("Administrator access","صلاحيات المسؤول"),t("The administrator restart was cancelled or could not start. Your selection is unchanged. Windows error: %1","تم إلغاء إعادة الفتح كمسؤول أو تعذّر بدؤها. لم يتغير تحديدك. خطأ ويندوز: %1").arg(error),false,m_arabic);return;
+    }
+    if(!m_catalog->native() || !m_catalog->nativeInstallEnabled()){projectMessage(this,title,t("Scan this computer first, then restore the driver.","افحص هذا الكمبيوتر أولًا، ثم استرجع التعريف."),false,m_arabic);return;}
+    try{record.hardwareId=DriverBackup::restoreTarget(record,m_catalog->nativeSnapshot());}catch(const std::exception &e){projectMessage(this,title,UiLanguage::text(QString::fromUtf8(e.what())),false,m_arabic);return;}
+    navigate(4);m_drivers->setBusy(true);m_titleBar->setRefreshEnabled(false);
+    m_installation->beginNative(QStringList()<<record.deviceName+QStringLiteral(" · ")+record.previousVersion,QStringList()<<record.hardwareId,false);
+    if(!m_engine->requestDriverRestore(record,root))m_installation->failNative(QStringLiteral("Native installation could not start."));
 }
 void MainWindow::openSnapshot()
 {
@@ -569,6 +589,8 @@ void MainWindow::openToolsMenu()
         t("Select local drivers after scanning to extract their files.","حدد التعريفات المحلية بعد الفحص لاستخراج ملفاتها."));
     m_toolsDrawer->setActionAvailable(QStringLiteral("restore"),idle && !m_demo && m_engine->canInstall(),
         t("Requires a native installation build and an idle engine.","يتطلب نسخة تدعم التثبيت الفعلي وانتهاء العملية الحالية."));
+    m_toolsDrawer->setActionAvailable(QStringLiteral("restore-driver"),idle && !m_demo && m_engine->canInstall() && DriverBackup::supported(),
+        t("Saved drivers need Windows Vista or later and an idle engine.","التعريفات المحفوظة تحتاج ويندوز فيستا فأحدث وانتهاء العملية الحالية."));
     const QString windows=QString::fromLocal8Bit(qgetenv("SystemRoot"));
     const bool dism=QFileInfo(QDir(windows).filePath(QStringLiteral("System32/dism.exe"))).isFile() ||
         QFileInfo(QDir(windows).filePath(QStringLiteral("Sysnative/dism.exe"))).isFile();
@@ -584,6 +606,7 @@ void MainWindow::dispatchTool(const QString &id)
     if(id==QStringLiteral("snapshot")){openSnapshot();return;}
     if(id==QStringLiteral("load-snapshot")){loadSnapshot();return;}
     if(id==QStringLiteral("extract")){openExtract();return;}
+    if(id==QStringLiteral("restore-driver")){openDriverRestore();return;}
     if(id==QStringLiteral("restore")){
         if(m_demo || !m_engine->canInstall() || m_engine->isBusy())return;
         if(!projectMessage(this,t("Create restore point","إنشاء نقطة استعادة"),
@@ -672,22 +695,35 @@ void MainWindow::dispatchTool(const QString &id)
 #endif
 }
 
+// Icon, bold title, quiet description and the control at the far side: the same
+// row in every settings and library section.
+static SurfaceCard *settingRow(QWidget *parent,const QString &symbol,QLabel *title,QLabel *detail,const QList<QWidget*> &controls)
+{
+    SurfaceCard *card=new SurfaceCard(parent);card->setObjectName(QStringLiteral("settingsCard"));
+    QHBoxLayout *line=new QHBoxLayout(card);line->setContentsMargins(20,14,20,14);line->setSpacing(10);
+    QLabel *icon=new QLabel(card);VectorIcons::show(icon,symbol,QColor("#17A69B"),22);icon->setFixedSize(26,26);icon->setAlignment(Qt::AlignCenter);line->addWidget(icon);line->addSpacing(6);
+    QVBoxLayout *copy=new QVBoxLayout;copy->setSpacing(3);title->setObjectName(QStringLiteral("settingTitle"));copy->addWidget(title);if(detail){detail->setWordWrap(true);copy->addWidget(detail);}
+    line->addLayout(copy,1);line->addSpacing(8);
+    if(controls.size()==1)line->addWidget(controls.first());
+    else{WrapLayout *wrap=new WrapLayout(true);for(QWidget *control:controls)wrap->addWidget(control);line->addLayout(wrap);}
+    card->setMinimumHeight(68);return card;
+}
 void MainWindow::addDiagnosticCard(QGridLayout *grid,int row,int col,const QString &icon,
     const QString &caption,const QString &key)
 {
     QFrame *card=new SurfaceCard(this);
     card->setObjectName(QStringLiteral("diagnosticCard"));
     const QString group=grid->property("diagnosticGroup").toString();
-    card->setProperty("tone",group);card->setMinimumHeight(102);
+    card->setProperty("tone",group);card->setMinimumHeight(74);
     const QColor accent=group==QStringLiteral("system")?QColor("#309AC6"):group==QStringLiteral("performance")?QColor("#14AA9D"):group==QStringLiteral("firmware")?QColor("#9B80CB"):QColor("#CC9743");
     QHBoxLayout *line=new QHBoxLayout(card);
-    line->setContentsMargins(15,14,14,14);line->setSpacing(12);
+    line->setContentsMargins(14,12,14,12);line->setSpacing(12);
     QLabel *symbol=new QLabel(card);
-    symbol->setFixedSize(40,40);symbol->setObjectName(QStringLiteral("diagnosticSymbol"));symbol->setProperty("tone",group);
-    symbol->setPixmap(VectorIcons::pixmap(icon,accent,24));
+    symbol->setFixedSize(38,38);symbol->setObjectName(QStringLiteral("diagnosticSymbol"));symbol->setProperty("tone",group);
+    VectorIcons::show(symbol,icon,accent,20);
     symbol->setAlignment(Qt::AlignCenter);
     line->addWidget(symbol,0,Qt::AlignTop);
-    QVBoxLayout *texts=new QVBoxLayout();texts->setSpacing(5);
+    QVBoxLayout *texts=new QVBoxLayout();texts->setSpacing(3);
     QLabel *heading=newLabel(caption,"diagCaption",card);
     texts->addWidget(heading);
     QLabel *value=newLabel(QStringLiteral("—"),"diagnosticValue",card);
@@ -704,12 +740,10 @@ QWidget *MainWindow::createDiagnostics()
 {
     QWidget *page=newPage();
     QVBoxLayout *root=new QVBoxLayout(page);
-    root->setContentsMargins(28,21,28,15);root->setSpacing(10);
-    AccentCard *hero=new AccentCard(page);hero->setObjectName(QStringLiteral("diagnosticsHero"));QHBoxLayout *heroRow=new QHBoxLayout(hero);heroRow->setContentsMargins(23,19,23,19);heroRow->setSpacing(17);
-    QLabel *heroIcon=new QLabel(hero);heroIcon->setPixmap(VectorIcons::pixmap(QStringLiteral("activity"),QColor("#BBF9F0"),34));heroRow->addWidget(heroIcon);
-    QVBoxLayout *heroText=new QVBoxLayout;heroText->setSpacing(5);
-    m_diagnosticsTitle=newLabel(QStringLiteral("System diagnostics"),"diagnosticsHeroTitle",hero);heroText->addWidget(m_diagnosticsTitle);
-    m_diagnosticsSubtitle=newLabel(QStringLiteral("Motherboard, firmware, components and Windows information · local / read only"),"diagnosticsHeroSubtitle",hero);heroText->addWidget(m_diagnosticsSubtitle);heroRow->addLayout(heroText,1);root->addWidget(hero);
+    root->setContentsMargins(0,18,0,18);root->setSpacing(12);
+    QVBoxLayout *heroText=new QVBoxLayout;heroText->setContentsMargins(24,0,24,0);heroText->setSpacing(3);
+    m_diagnosticsTitle=newLabel(QStringLiteral("System diagnostics"),"pageTitle",page);heroText->addWidget(m_diagnosticsTitle);
+    m_diagnosticsSubtitle=newLabel(QStringLiteral("Motherboard, firmware, components and Windows information · local / read only"),"subText",page);heroText->addWidget(m_diagnosticsSubtitle);root->addLayout(heroText);
     QScrollArea *scroll=new QScrollArea(page);
     scroll->setObjectName(QStringLiteral("diagnosticScroll"));
     scroll->setWidgetResizable(true);
@@ -718,8 +752,8 @@ QWidget *MainWindow::createDiagnostics()
     QWidget *body=new QWidget(scroll);
     body->setObjectName(QStringLiteral("diagnosticBody"));
     QVBoxLayout *content=new QVBoxLayout(body);
-    content->setContentsMargins(0,5,9,15);
-    content->setSpacing(11);
+    content->setContentsMargins(24,0,24,10);
+    content->setSpacing(10);
 
     // Three fluid columns make full use of the content width, without fixed pixel tables.
     auto section=[&](const QString &key,const QString &title,const QString &icon)->QGridLayout*{
@@ -729,14 +763,14 @@ QWidget *MainWindow::createDiagnostics()
         bar->setSpacing(9);
         QLabel *symbol=new QLabel(headingRow);
         symbol->setFixedSize(22,22);
-        symbol->setPixmap(VectorIcons::pixmap(icon,QColor("#08AFA9"),20));
+        VectorIcons::show(symbol,icon,QColor("#08AFA9"),20);
         bar->addWidget(symbol);
         QLabel *heading=newLabel(title,"diagnosticSectionTitle",headingRow);
         m_diagSections.insert(key,heading);
         bar->addWidget(heading);bar->addStretch(1);
         content->addWidget(headingRow);
         QGridLayout *grid=new QGridLayout();grid->setProperty("diagnosticGroup",key);
-        grid->setSpacing(11);
+        grid->setSpacing(10);
         grid->setContentsMargins(0,0,0,10);
         for(int c=0;c<3;++c)grid->setColumnStretch(c,1);
         content->addLayout(grid);
@@ -790,116 +824,121 @@ QWidget *MainWindow::createDiagnostics()
 }
 
 QWidget *MainWindow::createAbout(){return new AboutPage(m_arabic,m_pages);}
+void MainWindow::setProbeStatus(const QString &text){m_probeStatus->setText(text);m_probeStatus->setVisible(!text.trimmed().isEmpty());}
 QWidget *MainWindow::createOffline()
 {
-    QWidget *page=newPage();QVBoxLayout *outer=new QVBoxLayout(page);outer->setContentsMargins(0,0,0,20);
+    QWidget *page=newPage();QVBoxLayout *outer=new QVBoxLayout(page);outer->setContentsMargins(0,0,0,18);
     QScrollArea *scroll=new QScrollArea(page);scroll->setWidgetResizable(true);scroll->setFrameShape(QFrame::NoFrame);scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);outer->addWidget(scroll);
-    QWidget *body=new QWidget(scroll);QVBoxLayout *layout=new QVBoxLayout(body);layout->setContentsMargins(30,26,30,26);layout->setSpacing(17);
-    AccentCard *hero=new AccentCard(body);QHBoxLayout *heroRow=new QHBoxLayout(hero);heroRow->setContentsMargins(25,25,25,25);heroRow->setSpacing(20);
-    QLabel *symbol=new QLabel(hero);symbol->setPixmap(VectorIcons::pixmap(QStringLiteral("layers"),QColor("#9CF3E8"),45));heroRow->addWidget(symbol);
-    QVBoxLayout *heroCopy=new QVBoxLayout;heroCopy->setSpacing(9);m_offlineTitle=translatedLabel("Driver packages & updates","حزم التعريفات والتحديثات","pageTitle",hero);m_offlineTitle->setStyleSheet(QStringLiteral("color:white;background:transparent;font-size:25px;font-weight:600;"));heroCopy->addWidget(m_offlineTitle);
-    QLabel *intro=translatedLabel("Your offline library, ready when you need it.","مكتبة تعريفاتك، جاهزة وقت احتياجك.","subText",hero);intro->setStyleSheet(QStringLiteral("color:#C0EBEC;background:transparent;font-size:13px;"));heroCopy->addWidget(intro);heroRow->addLayout(heroCopy,1);layout->addWidget(hero);
-    m_offlineStatus=newLabel(QString(),"libraryStatus",body);m_offlineStatus->setStyleSheet(QStringLiteral("color:#138E8C;background:transparent;font-size:13px;font-weight:600;padding:7px 3px;"));layout->addWidget(m_offlineStatus);
-    QHBoxLayout *folders=new QHBoxLayout;folders->setSpacing(15);
-    auto folder=[&](const QString &heading,const QString &hint,const QString &icon,QLabel **path,QPushButton **browse){
-        QWidget *card=new SurfaceCard(body);card->setObjectName(QStringLiteral("softSurface"));QVBoxLayout *form=new QVBoxLayout(card);form->setContentsMargins(21,21,21,21);form->setSpacing(13);
-        QHBoxLayout *top=new QHBoxLayout;QLabel *mark=new QLabel(card);mark->setPixmap(VectorIcons::pixmap(icon,QColor("#00A99E"),26));top->addWidget(mark);top->addSpacing(5);top->addWidget(icon==QStringLiteral("layers")?translatedLabel("Driver archives","أرشيفات التعريفات","sectionTitle",card):translatedLabel("Device indexes","فهارس الأجهزة","sectionTitle",card),1);form->addLayout(top);Q_UNUSED(heading);
-        form->addWidget(icon==QStringLiteral("layers")?translatedLabel("The .7z packages used for installation.","حزم .7z المستخدمة في التثبيت.","subText",card):translatedLabel("Small files that help find matching versions.","ملفات صغيرة للعثور على الإصدارات المتوافقة.","subText",card));Q_UNUSED(hint);*path=newLabel(QString(),"bodyText",card);(*path)->setMinimumHeight(52);(*path)->setWordWrap(true);(*path)->setTextInteractionFlags(Qt::TextSelectableByMouse);form->addWidget(*path);
-        *browse=translatedButton("Choose folder","اختيار المجلد","outlineButton",card);(*browse)->setIcon(VectorIcons::icon(QStringLiteral("folder"),QColor("#258F9E"),18));form->addWidget(*browse);folders->addWidget(card,1);
+    QWidget *body=new QWidget(scroll);QVBoxLayout *layout=new QVBoxLayout(body);layout->setContentsMargins(24,18,24,18);layout->setSpacing(10);
+    AccentCard *hero=new AccentCard(body);QHBoxLayout *heroRow=new QHBoxLayout(hero);heroRow->setContentsMargins(24,22,24,22);heroRow->setSpacing(18);
+    QLabel *symbol=new QLabel(hero);VectorIcons::show(symbol,QStringLiteral("layers"),QColor("#A9F0E7"),40);heroRow->addWidget(symbol);
+    QVBoxLayout *heroCopy=new QVBoxLayout;heroCopy->setSpacing(5);m_offlineTitle=translatedLabel("Driver packages & updates","حزم التعريفات والتحديثات","pageTitle",hero);m_offlineTitle->setStyleSheet(QStringLiteral("color:white;background:transparent;font-size:24px;font-weight:700;"));heroCopy->addWidget(m_offlineTitle);
+    QLabel *intro=translatedLabel("Your offline library, ready when you need it.","مكتبة تعريفاتك، جاهزة وقت احتياجك.","subText",hero);intro->setStyleSheet(QStringLiteral("color:#C9E9EA;background:transparent;font-size:13px;"));heroCopy->addWidget(intro);
+    m_offlineStatus=newLabel(QString(),"libraryStatus",hero);m_offlineStatus->setStyleSheet(QStringLiteral("color:#A9F0E7;background:transparent;font-size:13px;font-weight:700;"));heroCopy->addWidget(m_offlineStatus);heroRow->addLayout(heroCopy,1);layout->addWidget(hero);
+
+    layout->addWidget(translatedLabel("Keep your library ready","جهّز مكتبتك للتحديث","groupTitle",body));
+    m_onlineButton=translatedButton("Download indexes & packages...","تنزيل الفهارس والحزم...","primaryButton",body);m_onlineButton->setIcon(VectorIcons::icon(QStringLiteral("download"),Qt::white,18));
+    m_probeButton=translatedButton("Scan driver library","فحص مكتبة التعريفات","outlineButton",body);m_probeButton->setIcon(VectorIcons::icon(QStringLiteral("scan"),QColor("#17A69B"),18));
+    m_probeHint=translatedLabel("Download indexes, scan this computer, then get the packages you need.","نزّل الفهارس، وافحص جهازك، ثم احصل على الحزم المطلوبة.","subText",body);
+    SurfaceCard *actions=new SurfaceCard(body);actions->setObjectName(QStringLiteral("softSurface"));QVBoxLayout *box=new QVBoxLayout(actions);box->setContentsMargins(20,16,20,18);box->setSpacing(12);
+    m_probeHint->setWordWrap(true);box->addWidget(m_probeHint);QHBoxLayout *buttons=new QHBoxLayout;buttons->setSpacing(10);buttons->addWidget(m_onlineButton,1);buttons->addWidget(m_probeButton,1);box->addLayout(buttons);
+    m_probeStatus=newLabel(QString(),"subText",actions);m_probeStatus->setWordWrap(true);m_probeStatus->hide();box->addWidget(m_probeStatus);layout->addWidget(actions);
+    m_toolsFolder=newLabel(QString(),"subText",body);m_toolsFolder->hide();
+
+    auto folder=[&](const QString &icon,QLabel *title,QLabel *hint,QLabel **path,QPushButton **browse){
+        *browse=translatedButton("Choose folder","اختيار المجلد","outlineButton",body);(*browse)->setIcon(VectorIcons::icon(QStringLiteral("folder"),QColor("#17A69B"),18));
+        SurfaceCard *card=settingRow(body,icon,title,hint,QList<QWidget*>()<<*browse);
+        *path=newLabel(QString(),"pathText",card);(*path)->setWordWrap(true);(*path)->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        static_cast<QVBoxLayout*>(hint->parentWidget()->layout()->itemAt(2)->layout())->addWidget(*path);layout->addWidget(card);
     };
-    folder(t("Driver archives","أرشيفات التعريفات"),t("The .7z packages used for installation.","حزم .7z المستخدمة في التثبيت."),QStringLiteral("layers"),&m_driversFolder,&m_driversBrowse);
-    folder(t("Device indexes","فهارس الأجهزة"),t("Small files that help find matching versions.","ملفات صغيرة للعثور على الإصدارات المتوافقة."),QStringLiteral("search"),&m_indexesFolder,&m_indexesBrowse);layout->addLayout(folders);
-    QWidget *actions=new SurfaceCard(body);actions->setObjectName(QStringLiteral("softSurface"));QVBoxLayout *box=new QVBoxLayout(actions);box->setContentsMargins(23,20,23,21);box->setSpacing(13);
-    box->addWidget(translatedLabel("Keep your library ready","جهّز مكتبتك للتحديث","sectionTitle",actions));
-    m_probeHint=translatedLabel("Download indexes, scan this computer, then get the packages you need.","نزّل الفهارس، وافحص جهازك، ثم احصل على الحزم المطلوبة.","subText",actions);box->addWidget(m_probeHint);
-    QHBoxLayout *buttons=new QHBoxLayout;buttons->setSpacing(12);m_onlineButton=translatedButton("Download indexes & packages...","تنزيل الفهارس والحزم...","primaryButton",actions);m_onlineButton->setMinimumHeight(46);buttons->addWidget(m_onlineButton,1);
-    m_probeButton=translatedButton("Scan driver library","فحص مكتبة التعريفات","outlineButton",actions);m_probeButton->setMinimumHeight(46);buttons->addWidget(m_probeButton,1);box->addLayout(buttons);
-    m_probeStatus=newLabel(QString(),"subText",actions);m_probeStatus->setWordWrap(true);box->addWidget(m_probeStatus);m_toolsFolder=newLabel(QString(),"subText",actions);m_toolsFolder->hide();
-    ActionButton *portable=new ActionButton(t("Create portable USB library...","إنشاء مكتبة USB محمولة..."),actions);portable->setObjectName(QStringLiteral("textLinkButton"));portable->setProperty("englishCopy",QStringLiteral("Create portable USB library..."));portable->setProperty("arabicCopy",QString::fromUtf8("إنشاء مكتبة USB محمولة..."));box->addWidget(portable);
+    folder(QStringLiteral("layers"),translatedLabel("Driver archives","أرشيفات التعريفات","settingTitle",body),translatedLabel("The .7z packages used for installation.","حزم .7z المستخدمة في التثبيت.","subText",body),&m_driversFolder,&m_driversBrowse);
+    folder(QStringLiteral("search"),translatedLabel("Device indexes","فهارس الأجهزة","settingTitle",body),translatedLabel("Small files that help find matching versions.","ملفات صغيرة للعثور على الإصدارات المتوافقة.","subText",body),&m_indexesFolder,&m_indexesBrowse);
+    ActionButton *portable=new ActionButton(t("Create portable USB library...","إنشاء مكتبة USB محمولة..."),body);portable->setObjectName(QStringLiteral("textLinkButton"));portable->setIcon(VectorIcons::icon(QStringLiteral("usb"),QColor("#17A69B"),18));portable->setProperty("englishCopy",QStringLiteral("Create portable USB library..."));portable->setProperty("arabicCopy",QString::fromUtf8("إنشاء مكتبة USB محمولة..."));QHBoxLayout *portableRow=new QHBoxLayout;portableRow->addWidget(portable);portableRow->addStretch();layout->addLayout(portableRow);
     connect(portable,&QPushButton::clicked,this,[this](){if(m_engine->isBusy())return;QStringList packages;for(const DriverEntry &entry:m_catalog->entries())for(const DriverCandidate &candidate:entry.candidates)if(candidate.recommended && candidate.local && !packages.contains(candidate.packageSource,Qt::CaseInsensitive))packages<<candidate.packageSource;openPortableLibrary(this,m_driversPath,resolveIndexDirectory(m_indexesPath,m_driversPath),packages,m_arabic);});
-    connect(m_onlineButton,&QPushButton::clicked,this,[this](){openOnlinePackages();});layout->addWidget(actions);layout->addStretch(1);scroll->setWidget(body);return page;
+    connect(m_onlineButton,&QPushButton::clicked,this,[this](){openOnlinePackages();});layout->addStretch(1);scroll->setWidget(body);return page;
 }
 QWidget *MainWindow::createSettings()
 {
     QWidget *page=newPage();
-    QVBoxLayout *outer=new QVBoxLayout(page);outer->setContentsMargins(0,0,0,20);QScrollArea *scroll=new QScrollArea(page);scroll->setWidgetResizable(true);scroll->setFrameShape(QFrame::NoFrame);outer->addWidget(scroll);QWidget *body=new QWidget(scroll);body->setObjectName(QStringLiteral("settingsBody"));
+    QVBoxLayout *outer=new QVBoxLayout(page);outer->setContentsMargins(0,0,0,18);QScrollArea *scroll=new QScrollArea(page);scroll->setWidgetResizable(true);scroll->setFrameShape(QFrame::NoFrame);scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);outer->addWidget(scroll);QWidget *body=new QWidget(scroll);body->setObjectName(QStringLiteral("settingsBody"));
     QVBoxLayout *root=new QVBoxLayout(body);
-    root->setContentsMargins(28,24,28,24);root->setSpacing(18);
-    AccentCard *hero=new AccentCard(body);hero->setObjectName(QStringLiteral("settingsHero"));
-    QHBoxLayout *heroLayout=new QHBoxLayout(hero);heroLayout->setContentsMargins(24,18,24,18);heroLayout->setSpacing(16);
-    QLabel *heroIcon=new QLabel(hero);heroIcon->setPixmap(VectorIcons::pixmap(QStringLiteral("settings"),QColor("#C4FFF4"),34));heroLayout->addWidget(heroIcon);
-    QVBoxLayout *heroText=new QVBoxLayout;heroText->setSpacing(3);
-    m_settingsTitle=newLabel(QStringLiteral("General Settings"),"settingsHeroTitle",hero);heroText->addWidget(m_settingsTitle);
-    heroText->addWidget(translatedLabel("Make it feel like yours.","اضبط البرنامج على ذوقك.","settingsHeroSubtitle",hero));heroLayout->addLayout(heroText,1);root->addWidget(hero);
-    QGridLayout *sections=new QGridLayout;sections->setSpacing(16);sections->setColumnStretch(0,1);sections->setColumnStretch(1,1);root->addLayout(sections);
-    auto sectionHeading=[this](const char *en,const char *ar,const char *symbol,QWidget *card){QWidget *header=new QWidget(card);header->setObjectName(QStringLiteral("settingsSectionHeader"));QHBoxLayout *line=new QHBoxLayout(header);line->setContentsMargins(0,0,0,4);line->setSpacing(10);QLabel *icon=new QLabel(header);icon->setPixmap(VectorIcons::pixmap(QString::fromLatin1(symbol),QColor("#13A99D"),22));line->addWidget(icon);line->addWidget(translatedLabel(en,ar,"sectionTitle",header),1);return header;};
-    QWidget *panel=new SurfaceCard(page);panel->setObjectName(QStringLiteral("settingsCard"));panel->setProperty("tone",QStringLiteral("teal"));
-    QGridLayout *grid=new QGridLayout(panel);
-    grid->setContentsMargins(24,24,24,24);
-    grid->setHorizontalSpacing(18);grid->setVerticalSpacing(16);
-    grid->addWidget(sectionHeading("Appearance & language","المظهر واللغة","settings",panel),0,0,1,2);
-    m_langLabel=newLabel(QStringLiteral("App language"),"bodyText",panel);
-    m_language=new SearchableLanguageCombo(panel);
+    root->setContentsMargins(24,18,24,18);root->setSpacing(10);
+    m_settingsTitle=newLabel(QStringLiteral("General Settings"),"pageTitle",body);root->addWidget(m_settingsTitle);
+    m_settingsHint=newLabel(QStringLiteral("Preferences are saved for your Windows account."),"subText",body);m_settingsHint->setWordWrap(true);root->addWidget(m_settingsHint);
+    const int comboWidth=230;
+
+    root->addWidget(translatedLabel("Appearance & language","المظهر واللغة","groupTitle",body));
+    m_langLabel=newLabel(QStringLiteral("App language"),"settingTitle",body);
+    m_language=new SearchableLanguageCombo(body);
     const QList<QPair<QString,QString> > languages=OriginLanguages::available(QCoreApplication::applicationDirPath());
     for(int i=0;i<languages.size();++i)
         m_language->addItem(languages.at(i).second,languages.at(i).first);
     m_language->setObjectName(QStringLiteral("premiumCombo"));
     // SearchableLanguageCombo replaces the legacy platform combo list.
-    m_language->setFocusPolicy(Qt::ClickFocus);
-    m_language->setMinimumWidth(174);
-    m_darkLabel=newLabel(QStringLiteral("Dark mode"),"bodyText",panel);
-    m_darkSwitch=new ToggleSwitch(panel);m_darkSwitch->setObjectName(QStringLiteral("darkModeSwitch"));
-    m_motionLabel=newLabel(QStringLiteral("Reduce animations"),"bodyText",panel);
-    m_motionSwitch=new ToggleSwitch(panel);
-    grid->addWidget(m_langLabel,1,0);grid->addWidget(m_language,1,1);
-    grid->addWidget(m_darkLabel,2,0);grid->addWidget(m_darkSwitch,2,1,Qt::AlignRight);
-    grid->addWidget(m_motionLabel,4,0);grid->addWidget(m_motionSwitch,4,1,Qt::AlignRight);
-    m_autoTheme=new QCheckBox(t("Follow Windows theme automatically","اتباع ثيم ويندوز تلقائيًا"),panel);m_autoTheme->setObjectName(QStringLiteral("followSystemTheme"));m_autoTheme->setChecked(m_themeMode==QStringLiteral("system"));m_autoTheme->setToolTip(t("Uses the Windows 10/11 app theme. Older Windows defaults to light. Manual toggles turn automatic mode off.","يتبع ثيم التطبيقات في ويندوز 10 و11. الإصدارات الأقدم تبدأ بالفاتح. التبديل اليدوي يلغي الوضع التلقائي."));grid->addWidget(m_autoTheme,3,0,1,2);connect(m_autoTheme,&QCheckBox::toggled,this,[this](bool automatic){if(automatic){m_themeMode=QStringLiteral("system");const bool dark=ThemePreference::systemDark();m_dark=dark;saveSettings();applyTheme();}else updateDark(m_dark);});
-    m_langNotice=newLabel(QString(),"subText",panel);
-    m_langNotice->setWordWrap(true);
-    grid->addWidget(translatedLabel("Interface size","حجم الواجهة","bodyText",panel),5,0);
-    QComboBox *zoom=new SearchableLanguageCombo(panel);zoom->setObjectName(QStringLiteral("interfaceZoom"));
+    m_language->setFocusPolicy(Qt::ClickFocus);m_language->setFixedWidth(comboWidth);
+    m_langNotice=newLabel(QString(),"subText",body);
+    root->addWidget(settingRow(body,QStringLiteral("globe"),m_langLabel,m_langNotice,QList<QWidget*>()<<m_language));
+
+    m_darkLabel=newLabel(QStringLiteral("Dark mode"),"settingTitle",body);
+    m_darkSwitch=new ToggleSwitch(body);m_darkSwitch->setObjectName(QStringLiteral("darkModeSwitch"));
+    root->addWidget(settingRow(body,QStringLiteral("moon"),m_darkLabel,0,QList<QWidget*>()<<m_darkSwitch));
+    m_accent=new AccentPicker(body);m_accent->setAccessibleName(t("Application color","لون البرنامج"));m_accent->setChoice(m_settings->value(QStringLiteral("theme/accentStart")).toString(),m_settings->value(QStringLiteral("theme/accentEnd")).toString());
+    root->addWidget(settingRow(body,QStringLiteral("palette"),translatedLabel("Application color","لون البرنامج","settingTitle",body),translatedLabel("One color or a blend for the frame, the buttons and the cards.","لون واحد أو تدرّج للإطار والأزرار والكروت.","subText",body),QList<QWidget*>()<<m_accent));
+    connect(m_accent,&AccentPicker::chosen,this,&MainWindow::applyAccent);
+    m_autoTheme=new ToggleSwitch(body);m_autoTheme->setObjectName(QStringLiteral("followSystemTheme"));m_autoTheme->setChecked(m_themeMode==QStringLiteral("system"));m_autoTheme->setPosition(m_autoTheme->isChecked()?1.0:0.0);m_autoTheme->setAccessibleName(t("Follow Windows theme automatically","اتباع ثيم ويندوز تلقائيًا"));m_autoTheme->setToolTip(t("Uses the Windows 10/11 app theme. Older Windows defaults to light. Manual toggles turn automatic mode off.","يتبع ثيم التطبيقات في ويندوز 10 و11. الإصدارات الأقدم تبدأ بالفاتح. التبديل اليدوي يلغي الوضع التلقائي."));
+    root->addWidget(settingRow(body,QStringLiteral("monitor"),translatedLabel("Follow Windows theme automatically","اتباع ثيم ويندوز تلقائيًا","settingTitle",body),0,QList<QWidget*>()<<m_autoTheme));
+    connect(m_autoTheme,&ToggleSwitch::toggled,this,[this](bool automatic){if(automatic){m_themeMode=QStringLiteral("system");const bool dark=ThemePreference::systemDark();m_dark=dark;saveSettings();applyTheme();}else updateDark(m_dark);});
+    m_motionLabel=newLabel(QStringLiteral("Reduce animations"),"settingTitle",body);
+    m_motionSwitch=new ToggleSwitch(body);
+    root->addWidget(settingRow(body,QStringLiteral("activity"),m_motionLabel,0,QList<QWidget*>()<<m_motionSwitch));
+
+    QComboBox *zoom=new SearchableLanguageCombo(body);zoom->setObjectName(QStringLiteral("interfaceZoom"));zoom->setFixedWidth(120);
     const int current=UiScale::effectivePercent();const QSize base=qApp->desktop()->availableGeometry(this).size()*current/100;
     const int levels[]={75,85,90,100,110,125,150,175,200};for(int percent:levels){zoom->addItem(QString::number(percent)+QLatin1Char('%'),percent);QStandardItemModel *model=qobject_cast<QStandardItemModel*>(zoom->model());if(model && UiScale::fitPercent(percent,base)<percent)model->item(zoom->count()-1)->setEnabled(false);}
-    if(zoom->findData(current)<0)zoom->addItem(QString::number(current)+QLatin1Char('%'),current);zoom->setCurrentIndex(zoom->findData(current));grid->addWidget(zoom,5,1);
-    QPushButton *applyZoom=translatedButton("Apply size & reopen","تطبيق الحجم وإعادة الفتح","outlineButton",panel);applyZoom->setObjectName(QStringLiteral("applyInterfaceZoom"));grid->addWidget(applyZoom,6,0,1,2);
+    if(zoom->findData(current)<0)zoom->addItem(QString::number(current)+QLatin1Char('%'),current);zoom->setCurrentIndex(zoom->findData(current));
+    QPushButton *applyZoom=translatedButton("Apply size & reopen","تطبيق الحجم وإعادة الفتح","outlineButton",body);applyZoom->setObjectName(QStringLiteral("applyInterfaceZoom"));
+    root->addWidget(settingRow(body,QStringLiteral("maximize"),translatedLabel("Interface size","حجم الواجهة","settingTitle",body),0,QList<QWidget*>()<<zoom<<applyZoom));
     connect(applyZoom,&QPushButton::clicked,this,[this,zoom](){if(m_engine->isBusy() || m_installation->isActive())return;const int percent=zoom->currentData().toInt();if(percent==UiScale::effectivePercent())return;
         if(!projectMessage(this,t("Interface size","حجم الواجهة"),t("Reopen the application to apply the selected size? Windows display settings stay as they are.","إعادة فتح البرنامج لتطبيق الحجم المختار؟ إعدادات عرض ويندوز ستبقى كما هي."),true,m_arabic))return;
         m_settings->setValue(QStringLiteral("ui/scalePercent"),percent);m_settings->sync();QStringList arguments;arguments<<QStringLiteral("--restart-after")<<QString::number(QCoreApplication::applicationPid())<<QStringLiteral("--no-splash");if(m_demo)arguments<<QStringLiteral("--demo");if(QProcess::startDetached(QCoreApplication::applicationFilePath(),arguments))qApp->quit();
     });
-    grid->addWidget(m_langNotice,7,0,1,2);
-    grid->setColumnStretch(0,1);
-    sections->addWidget(panel,0,0);
-    QWidget *preview=new SurfaceCard(page);preview->setObjectName(QStringLiteral("settingsCard"));preview->setProperty("tone",QStringLiteral("blue"));QGridLayout *previewGrid=new QGridLayout(preview);previewGrid->setContentsMargins(24,20,24,20);previewGrid->setHorizontalSpacing(20);previewGrid->setVerticalSpacing(12);
-    QWidget *previewHeading=sectionHeading("Compatibility preview","معاينة التوافق","monitor",preview);QToolButton *previewHelp=new CommandToolButton(previewHeading);previewHelp->setObjectName(QStringLiteral("compatibilityHelp"));previewHelp->setText(QStringLiteral("?"));previewHelp->setFixedSize(36,36);previewHelp->setToolTip(t("About compatibility preview","عن معاينة التوافق"));qobject_cast<QHBoxLayout*>(previewHeading->layout())->addWidget(previewHelp);previewGrid->addWidget(previewHeading,0,0,1,2);
+
+    QPushButton *load=translatedButton("Import & preview...","استيراد ومعاينة...","outlineButton",body),*save=translatedButton("Export theme...","تصدير الثيم...","outlineButton",body),*reset=translatedButton("Restore default","استعادة الافتراضي","textLinkButton",body);
+    SurfaceCard *themes=settingRow(body,QStringLiteral("spark"),translatedLabel("Community themes","ثيمات المجتمع","settingTitle",body),translatedLabel("Import a theme, preview it, or export a starting point for your own design.","استورد ثيمًا وعاينه، أو صدّر عينة لتصميم ثيمك الخاص.","subText",body),QList<QWidget*>()<<load<<save<<reset);
+    m_themeName=newLabel(Theme::document().value(QStringLiteral("name")).toString(),"pathText",themes);static_cast<QVBoxLayout*>(themes->layout()->itemAt(2)->layout())->addWidget(m_themeName);root->addWidget(themes);
+    connect(load,&QPushButton::clicked,this,&MainWindow::importTheme);connect(save,&QPushButton::clicked,this,&MainWindow::exportTheme);connect(reset,&QPushButton::clicked,this,[this](){Theme::setDocument(QJsonObject());rememberAccent(QString(),QString());m_settings->remove(QStringLiteral("theme/document"));m_settings->sync();m_themeName->setText(Theme::document().value(QStringLiteral("name")).toString());applyTheme();});
+
+    QPushButton *releases=translatedButton("Browse releases","تصفّح الإصدارات","outlineButton",body);releases->setIcon(VectorIcons::icon(QStringLiteral("github"),QColor("#17A69B"),18));releases->setProperty("projectReleaseLink",true);connect(releases,&QPushButton::clicked,this,[](){QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/")+AppUpdate::projectRepository()+QStringLiteral("/releases")));});
+    QPushButton *checkUpdate=translatedButton("Check application update...","البحث عن تحديث البرنامج...","primaryButton",body);
+    root->addWidget(settingRow(body,QStringLiteral("refresh"),translatedLabel("Application updates","تحديثات البرنامج","settingTitle",body),translatedLabel("Browse Beta releases and release notes on GitHub. The update check follows Beta and stable releases.","تصفّح إصدارات البيتا والتغييرات على GitHub. فحص التحديث يتابع إصدارات البيتا والمستقرة.","subText",body),QList<QWidget*>()<<releases<<checkUpdate));
+    connect(checkUpdate,&QPushButton::clicked,this,[this](){if(m_engine->isBusy() || m_installation->isActive()){projectMessage(this,t("Operation in progress","عملية قيد التنفيذ"),t("Finish the active operation before updating the application.","أكمل العملية الحالية قبل تحديث البرنامج."));return;}AppUpdate::check(this,AppUpdate::projectRepository());});
+
+    root->addWidget(createLibraryUpdateSettings());
+
+    QToolButton *previewHelp=new CommandToolButton(body);previewHelp->setObjectName(QStringLiteral("compatibilityHelp"));previewHelp->setText(QStringLiteral("?"));previewHelp->setFixedSize(40,40);previewHelp->setToolTip(t("About compatibility preview","عن معاينة التوافق"));
     connect(previewHelp,&QToolButton::clicked,this,[this](){projectMessage(this,t("Compatibility preview","معاينة التوافق"),t("This view helps technicians prepare an offline driver library for another Windows version or architecture. It does not change Windows. Press Apply to scan that target; installation is disabled in preview. Restore default returns to this computer and refreshes its matches.","تساعد هذه المعاينة الفني على تجهيز مكتبة تعريفات لويندوز أو معمارية مختلفة، دون تغيير ويندوز نفسه. اضغط تطبيق لفحص الهدف المختار؛ التثبيت معطّل في المعاينة. استعادة الافتراضي ترجع لهذا الجهاز وتحدّث مطابقة تعريفاته."),false,m_arabic);});
-    QLabel *previewNote=translatedLabel("For technicians: inspect matches for another Windows version or architecture when preparing an offline library. Installation stays disabled in preview.","لفني الصيانة: افحص المطابقات لويندوز أو معمارية مختلفة عند تجهيز مكتبة دون إنترنت. التثبيت معطّل أثناء المعاينة.","subText",preview);previewNote->setWordWrap(true);previewGrid->addWidget(previewNote,1,0,1,2);
+    SurfaceCard *preview=settingRow(body,QStringLiteral("computer"),translatedLabel("Compatibility preview","معاينة التوافق","settingTitle",body),translatedLabel("For technicians: inspect matches for another Windows version or architecture when preparing an offline library. Installation stays disabled in preview.","لفني الصيانة: افحص المطابقات لويندوز أو معمارية مختلفة عند تجهيز مكتبة دون إنترنت. التثبيت معطّل أثناء المعاينة.","subText",body),QList<QWidget*>()<<previewHelp);
     m_targetVersion=new SearchableLanguageCombo(preview);m_targetVersion->setObjectName(QStringLiteral("targetWindows"));m_targetVersion->addItem(t("Current Windows","ويندوز الحالي"),0);
     const int versions[]={51,52,60,61,62,63,100,110};const char *names[]={"Windows XP","Windows XP x64","Windows Vista","Windows 7","Windows 8","Windows 8.1","Windows 10","Windows 11"};for(int i=0;i<8;++i)m_targetVersion->addItem(QString::fromLatin1(names[i]),versions[i]);
     m_targetArchitecture=new SearchableLanguageCombo(preview);m_targetArchitecture->setObjectName(QStringLiteral("targetArchitecture"));m_targetArchitecture->addItem(t("Current architecture","المعمارية الحالية"),0);m_targetArchitecture->addItem(QStringLiteral("32-bit (x86)"),32);m_targetArchitecture->addItem(QStringLiteral("64-bit (x64)"),64);
-    previewGrid->addWidget(m_targetVersion,2,0);previewGrid->addWidget(m_targetArchitecture,2,1);previewGrid->setColumnStretch(0,1);previewGrid->setColumnStretch(1,1);
-    QPushButton *applyTarget=translatedButton("Apply","تطبيق","primaryButton",preview),*resetTarget=translatedButton("Restore default","استعادة الافتراضي","outlineButton",preview);applyTarget->setObjectName(QStringLiteral("applyTarget"));applyTarget->setProperty("primaryAction",true);applyTarget->setIcon(VectorIcons::icon(QStringLiteral("check"),Qt::white,18));applyTarget->setIconSize(QSize(18,18));resetTarget->setObjectName(QStringLiteral("resetTarget"));previewGrid->addWidget(applyTarget,3,0);previewGrid->addWidget(resetTarget,3,1);previewGrid->setRowStretch(4,1);sections->addWidget(preview,1,0);
+    QPushButton *applyTarget=translatedButton("Apply","تطبيق","outlineButton",preview),*resetTarget=translatedButton("Restore default","استعادة الافتراضي","outlineButton",preview);applyTarget->setObjectName(QStringLiteral("applyTarget"));resetTarget->setObjectName(QStringLiteral("resetTarget"));
+    m_targetVersion->setFixedWidth(comboWidth);m_targetArchitecture->setFixedWidth(comboWidth);WrapLayout *targets=new WrapLayout(false);targets->addWidget(m_targetVersion);targets->addWidget(m_targetArchitecture);targets->addWidget(applyTarget);targets->addWidget(resetTarget);
+    static_cast<QVBoxLayout*>(preview->layout()->itemAt(2)->layout())->addSpacing(8);static_cast<QVBoxLayout*>(preview->layout()->itemAt(2)->layout())->addLayout(targets);root->addWidget(preview);
     auto applyCompatibility=[this](){if(m_engine->isBusy() || m_installation->isActive())return;int version=m_targetVersion->currentData().toInt(),architecture=m_targetArchitecture->currentData().toInt();if(version==51)architecture=32;else if(version==52 || version==110)architecture=64;if(m_targetVersion->currentData().toInt()==0 && m_targetArchitecture->currentData().toInt()==0)architecture=0;
         {QSignalBlocker blocked(m_targetArchitecture);m_targetArchitecture->setCurrentIndex(m_targetArchitecture->findData(architecture));}
         if(version==m_engine->previewVersion() && architecture==m_engine->previewArchitecture() && (!m_catalog->native() || m_catalog->nativeSnapshot().generation))return;
         m_engine->setPreviewTarget(version,architecture);m_catalog->invalidateNative();beginScan();};
     connect(applyTarget,&QPushButton::clicked,this,applyCompatibility);
     connect(resetTarget,&QPushButton::clicked,this,[this,applyCompatibility](){if(m_engine->isBusy() || m_installation->isActive())return;{QSignalBlocker v(m_targetVersion),a(m_targetArchitecture);m_targetVersion->setCurrentIndex(0);m_targetArchitecture->setCurrentIndex(0);}applyCompatibility();});
-    QWidget *themes=new SurfaceCard(body);themes->setObjectName(QStringLiteral("settingsCard"));themes->setProperty("tone",QStringLiteral("violet"));QVBoxLayout *themeBox=new QVBoxLayout(themes);themeBox->setContentsMargins(24,20,24,20);themeBox->setSpacing(12);
-    themeBox->addWidget(sectionHeading("Community themes","ثيمات المجتمع","layers",themes));m_themeName=newLabel(Theme::document().value(QStringLiteral("name")).toString(),"bodyText",themes);themeBox->addWidget(m_themeName);
-    themeBox->addWidget(translatedLabel("Import a theme, preview it, or export a starting point for your own design.","استورد ثيمًا وعاينه، أو صدّر عينة لتصميم ثيمك الخاص.","subText",themes));
-    QVBoxLayout *themeButtons=new QVBoxLayout;themeButtons->setSpacing(8);QPushButton *load=translatedButton("Import & preview...","استيراد ومعاينة...","primaryButton",themes),*save=translatedButton("Export theme...","تصدير الثيم...","outlineButton",themes),*reset=translatedButton("Restore default","استعادة الافتراضي","textLinkButton",themes);themeButtons->addWidget(load);themeButtons->addWidget(save);themeButtons->addWidget(reset);themeBox->addLayout(themeButtons);sections->addWidget(themes,0,1);
-    connect(load,&QPushButton::clicked,this,&MainWindow::importTheme);connect(save,&QPushButton::clicked,this,&MainWindow::exportTheme);connect(reset,&QPushButton::clicked,this,[this](){Theme::setDocument(QJsonObject());m_settings->remove(QStringLiteral("theme/document"));m_settings->sync();m_themeName->setText(Theme::document().value(QStringLiteral("name")).toString());applyTheme();});
-    QWidget *updates=new SurfaceCard(body);updates->setObjectName(QStringLiteral("settingsCard"));updates->setProperty("tone",QStringLiteral("amber"));QVBoxLayout *updateBox=new QVBoxLayout(updates);updateBox->setContentsMargins(24,20,24,20);updateBox->setSpacing(12);
-    updateBox->addWidget(sectionHeading("Application updates","تحديثات البرنامج","refresh",updates));updateBox->addWidget(translatedLabel("Browse Beta releases and release notes on GitHub. The update check follows Beta and stable releases.","تصفّح إصدارات البيتا والتغييرات على GitHub. فحص التحديث يتابع إصدارات البيتا والمستقرة.","subText",updates));
-    QPushButton *releases=translatedButton("Browse releases","تصفّح الإصدارات","primaryButton",updates);releases->setIcon(VectorIcons::icon(QStringLiteral("github"),Qt::white,20));releases->setProperty("projectReleaseLink",true);updateBox->addWidget(releases);connect(releases,&QPushButton::clicked,this,[](){QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/")+AppUpdate::projectRepository()+QStringLiteral("/releases")));});
-    QPushButton *checkUpdate=translatedButton("Check application update...","البحث عن تحديث البرنامج...","outlineButton",updates);updateBox->addWidget(checkUpdate);updateBox->addStretch();sections->addWidget(updates,1,1);
-    connect(checkUpdate,&QPushButton::clicked,this,[this](){if(m_engine->isBusy() || m_installation->isActive()){projectMessage(this,t("Operation in progress","عملية قيد التنفيذ"),t("Finish the active operation before updating the application.","أكمل العملية الحالية قبل تحديث البرنامج."));return;}AppUpdate::check(this,AppUpdate::projectRepository());});
-    m_settingsHint=newLabel(QStringLiteral("Preferences are saved for your Windows account."),"subText",body);
-    root->addWidget(m_settingsHint);
-    root->addWidget(createLibraryUpdateSettings());
     root->addStretch(1);
     scroll->setWidget(body);return page;
+}
+void MainWindow::rememberAccent(const QString &start,const QString &end){m_settings->setValue(QStringLiteral("theme/accentStart"),start);m_settings->setValue(QStringLiteral("theme/accentEnd"),end);m_accent->setChoice(start,end);}
+// The choice becomes an ordinary theme document, so it is saved, exported and restored like any theme.
+void MainWindow::applyAccent(const QString &start,const QString &end){
+    const QJsonObject pack=start.isEmpty()?QJsonObject():Theme::fromAccent(QColor(start),end.isEmpty()?QColor():QColor(end));Theme::setDocument(pack);rememberAccent(start,end);
+    if(pack.isEmpty())m_settings->remove(QStringLiteral("theme/document"));else m_settings->setValue(QStringLiteral("theme/document"),QJsonDocument(pack).toJson(QJsonDocument::Compact));
+    m_themeName->setText(Theme::document().value(QStringLiteral("name")).toString());applyTheme();
 }
 void MainWindow::importTheme(){
     if(m_engine->isBusy() || m_installation->isActive())return;
@@ -912,7 +951,7 @@ void MainWindow::importTheme(){
         QLabel *author=newLabel(t("Designed by: ","تصميم: ")+candidate.value(QStringLiteral("author")).toString(),"subText",body);author->setTextFormat(Qt::PlainText);layout->addWidget(author);
         AccentCard *sample=new AccentCard(body);sample->setMinimumHeight(84);layout->addWidget(sample);layout->addWidget(newLabel(t("The application behind this window shows the selected palette. Apply it to keep it, or cancel to restore your previous theme.","البرنامج خلف هذه النافذة يعرض ألوان الثيم. طبّقه للاحتفاظ به، أو ألغِ للرجوع للثيم السابق."),"bodyText",body));
         QHBoxLayout *buttons=new QHBoxLayout;ActionButton *cancel=new ActionButton(t("Cancel","إلغاء"),body),*accept=new ActionButton(t("Apply theme","تطبيق الثيم"),body);cancel->setObjectName(QStringLiteral("outlineButton"));accept->setObjectName(QStringLiteral("primaryButton"));cancel->setDefault(true);buttons->addWidget(cancel);buttons->addWidget(accept);layout->addLayout(buttons);frame->addWidget(body);connect(cancel,&QPushButton::clicked,&preview,&QDialog::reject);connect(accept,&QPushButton::clicked,&preview,&QDialog::accept);
-        if(preview.exec()==QDialog::Accepted){m_settings->setValue(QStringLiteral("theme/document"),QJsonDocument(candidate).toJson(QJsonDocument::Compact));m_settings->sync();m_themeName->setText(candidate.value(QStringLiteral("name")).toString());}
+        if(preview.exec()==QDialog::Accepted){rememberAccent(QString(),QString());m_settings->setValue(QStringLiteral("theme/document"),QJsonDocument(candidate).toJson(QJsonDocument::Compact));m_settings->sync();m_themeName->setText(candidate.value(QStringLiteral("name")).toString());}
         else {Theme::setDocument(previous);applyTheme();}
     }catch(const std::exception &error){Theme::setDocument(previous);applyTheme();projectMessage(this,t("Theme could not be loaded","تعذّر تحميل الثيم"),QString::fromUtf8(error.what()));}
 }
@@ -950,7 +989,7 @@ void MainWindow::onNativeSnapshot(const sdiomodern::Snapshot &snapshot)
         .arg(snapshot.capabilities.localInstall?QStringLiteral("Experimental installation available after explicit confirmation."):
              QStringLiteral("Matching-only build; installation locked."));
     const QString timing=QStringLiteral("Origin scan: %1 ms; Qt list: %2 ms. ").arg(engineMs).arg(listingMs);
-    m_drivers->setStatus((m_engine->previewVersion() || m_engine->previewArchitecture())?t("Compatibility preview · Installation is disabled.","معاينة التوافق · التثبيت معطّل."):(m_lastInstallation.rebootRequired?t("Windows requested a restart. Some installed versions are reported only after reboot.","طلب ويندوز إعادة تشغيل الجهاز؛ بعض الإصدارات المثبّتة لا تظهر إلا بعد إعادة التشغيل."):QString()));m_probeStatus->setText(t("Scan complete. Your driver matches are ready.","اكتمل الفحص. مطابقة التعريفات جاهزة."));
+    m_drivers->setStatus((m_engine->previewVersion() || m_engine->previewArchitecture())?t("Compatibility preview · Installation is disabled.","معاينة التوافق · التثبيت معطّل."):(m_lastInstallation.rebootRequired?t("Windows requested a restart. Some installed versions are reported only after reboot.","طلب ويندوز إعادة تشغيل الجهاز؛ بعض الإصدارات المثبّتة لا تظهر إلا بعد إعادة التشغيل."):QString()));setProbeStatus(t("Scan complete. Your driver matches are ready.","اكتمل الفحص. مطابقة التعريفات جاهزة."));
     Q_UNUSED(text);Q_UNUSED(timing);
     m_titleBar->setStatus(QStringLiteral("ORIGIN NATIVE - REAL MATCHES"));refreshLibraryNotice();
     restorePendingSelection();
@@ -982,7 +1021,7 @@ void MainWindow::onNativeProgress(const sdiomodern::Event &event)
 void MainWindow::onNativeFinished(const sdiomodern::InstallReport &report)
 {
     m_lastInstallation=report;
-    m_installation->finishNative(report);m_catalog->invalidateNative();
+    m_installation->finishNative(report);m_catalog->invalidateNative();m_installation->offerDriverRestore(!DriverBackup::list(DriverBackup::defaultRoot()).isEmpty());
     m_drivers->setBusy(false);m_titleBar->setRefreshEnabled(true);m_probeButton->setEnabled(true);
     m_drivers->setStatus(QStringLiteral("Installation session finished. Scan again before making another selection."));
     if(report.error.empty() && report.rebootRequired && !report.cancelled && m_drivers->rebootAfter() && !m_closeWhenIdle){
@@ -1000,7 +1039,7 @@ void MainWindow::onEngineError(const QString &reason)
     if(!m_demo)m_catalog->invalidateNative();
     if(m_installation->isLive())m_installation->failNative(reason);
     m_drivers->setBusy(false);m_titleBar->setRefreshEnabled(true);m_probeButton->setEnabled(true);
-    m_drivers->setStatus(reason);m_probeStatus->setText(reason);m_titleBar->setStatus(QStringLiteral("ENGINE NOT READY"));
+    m_drivers->setStatus(reason);setProbeStatus(reason);m_titleBar->setStatus(QStringLiteral("ENGINE NOT READY"));
     if(!m_closeWhenIdle)projectMessage(this,QStringLiteral("Native engine stopped"),reason);
     else QTimer::singleShot(0,this,SLOT(close()));
 }
@@ -1123,11 +1162,11 @@ void MainWindow::updateReduceMotion(bool enabled)
     m_drivers->setAnimations(!enabled);
     m_toolsDrawer->setMotionEnabled(!enabled);
     m_darkSwitch->setMotionEnabled(!enabled);
-    m_motionSwitch->setMotionEnabled(!enabled);
+    m_motionSwitch->setMotionEnabled(!enabled);m_autoTheme->setMotionEnabled(!enabled);
 }
 void MainWindow::saveSettings()
 {
-    m_settings->setValue(QStringLiteral("installation/restorePointRequired"),m_drivers->createRestorePoint());m_settings->setValue(QStringLiteral("installation/rebootAfter"),m_drivers->rebootAfter());
+    m_settings->setValue(QStringLiteral("installation/restorePointRequired"),m_drivers->createRestorePoint());m_settings->setValue(QStringLiteral("installation/rebootAfter"),m_drivers->rebootAfter());m_settings->setValue(QStringLiteral("installation/backupDrivers"),m_drivers->backupDrivers());
     m_settings->setValue(QStringLiteral("language"),m_languageCode);
     m_settings->setValue(QStringLiteral("dark"),m_dark);
     m_settings->setValue(QStringLiteral("theme/mode"),m_themeMode);
@@ -1136,14 +1175,14 @@ void MainWindow::saveSettings()
 void MainWindow::applyTheme()
 {
     setProperty("darkMode",m_dark);
-    setStyleSheet(Theme::styleSheet(m_dark));
+    setStyleSheet(Theme::styleSheet(m_dark));VectorIcons::refresh(this);
     m_drivers->setDark(m_dark);
     if(m_darkSwitch->isChecked()!=m_dark){QSignalBlocker blocked(m_darkSwitch);m_darkSwitch->setMotionEnabled(false);m_darkSwitch->setChecked(m_dark);m_darkSwitch->setPosition(m_dark?1.0:0.0);m_darkSwitch->setMotionEnabled(!m_reduceMotion);}
-    if(m_autoTheme){QSignalBlocker blocked(m_autoTheme);m_autoTheme->setChecked(m_themeMode==QStringLiteral("system"));}
+    if(m_autoTheme){QSignalBlocker blocked(m_autoTheme);m_autoTheme->setChecked(m_themeMode==QStringLiteral("system"));m_autoTheme->setPosition(m_autoTheme->isChecked()?1.0:0.0);}
     m_titleBar->setDark(m_dark);
     for(QWidget *top:QApplication::topLevelWidgets()){if(top==this)continue;bool owned=false;for(QWidget *owner=top->parentWidget();owner;owner=owner->parentWidget())if(owner==this){owned=true;break;}if(!owned)continue;if(top->property("darkMode").isValid())top->setProperty("darkMode",m_dark);if(dynamic_cast<RoundedDialog*>(top))top->setStyleSheet(Theme::styleSheet(m_dark));top->update();}
     m_darkSwitch->setDark(m_dark);
-    m_motionSwitch->setDark(m_dark);
+    m_motionSwitch->setDark(m_dark);m_autoTheme->setDark(m_dark);
 }
 void MainWindow::translateUi()
 {
@@ -1187,14 +1226,14 @@ void MainWindow::translateUi()
 QStringList MainWindow::matchingPackages()const{QStringList result;for(const DriverEntry &entry:m_catalog->entries())for(const DriverCandidate &candidate:entry.candidates)if(candidate.valid && candidate.engineToken && !candidate.packageSource.isEmpty() && !result.contains(candidate.packageSource,Qt::CaseInsensitive))result<<candidate.packageSource;return result;}
 QWidget *MainWindow::createLibraryUpdateSettings(){
     QWidget *card=new SurfaceCard(this);card->setObjectName(QStringLiteral("libraryUpdateSettings"));card->setProperty("tone",QStringLiteral("teal"));
-    QGridLayout *grid=new QGridLayout(card);grid->setContentsMargins(24,20,24,20);grid->setSpacing(12);grid->setColumnStretch(1,1);
-    grid->addWidget(translatedLabel("Driver library updates","تحديثات مكتبة التعريفات","sectionTitle",card),0,0,1,2);
+    QGridLayout *grid=new QGridLayout(card);grid->setContentsMargins(20,16,20,18);grid->setSpacing(10);grid->setColumnStretch(0,3);grid->setColumnStretch(1,2);
+    grid->addWidget(translatedLabel("Driver library updates","تحديثات مكتبة التعريفات","settingTitle",card),0,0,1,2);
     QLabel *note=translatedLabel("Choose a source even without an offline library. Scheduled checks read metadata while this application is open; an overdue check runs the next time you open it. Downloads always require your selection.","اختر المصدر حتى بدون مكتبة أوفلاين. الفحص المجدول يجلب بيانات التحديثات أثناء تشغيل البرنامج؛ المواعيد الفائتة تُنفّذ عند فتحه مجددًا. تنزيل الملفات يتطلب اختيارك دائمًا.","subText",card);note->setWordWrap(true);grid->addWidget(note,1,0,1,2);
     QComboBox *source=new SearchableLanguageCombo(card);source->setObjectName(QStringLiteral("libraryUpdateSource"));source->addItem(t("Automatic — detect library","تلقائي — اكتشاف المكتبة"),QStringLiteral("auto"));source->addItem(QStringLiteral("SDI"),QStringLiteral("SDI"));source->addItem(QStringLiteral("SDIO"),QStringLiteral("SDIO"));source->setCurrentIndex(qMax(0,source->findData(m_settings->value(QStringLiteral("updates/source"),QStringLiteral("auto")))));
     grid->addWidget(translatedLabel("Catalog source","مصدر التحديثات","bodyText",card),2,0);grid->addWidget(source,2,1);
     QComboBox *mode=new SearchableLanguageCombo(card);mode->setObjectName(QStringLiteral("libraryUpdateSchedule"));mode->addItem(t("Never show update notices","عدم إظهار إشعارات التحديث مطلقًا"),QStringLiteral("never"));mode->addItem(t("Manually","يدويًا"),QStringLiteral("manual"));mode->addItem(t("Whenever the application opens","عند كل تشغيل للبرنامج"),QStringLiteral("startup"));mode->addItem(t("Every number of hours","كل عدد من الساعات"),QStringLiteral("interval"));mode->addItem(t("Every number of launches","كل عدد من مرات التشغيل"),QStringLiteral("launches"));mode->addItem(t("On a specific date and time","في تاريخ ووقت محددين"),QStringLiteral("date"));mode->setCurrentIndex(qMax(0,mode->findData(UpdatePolicy::mode(*m_settings))));grid->addWidget(translatedLabel("Check schedule","مواعيد الفحص","bodyText",card),3,0);grid->addWidget(mode,3,1);
-    QLabel *quantityLabel=translatedLabel("Hours between checks","الساعات بين الفحوصات","bodyText",card);QSpinBox *quantity=new QSpinBox(card);quantity->setObjectName(QStringLiteral("libraryUpdateFrequency"));quantity->setRange(1,720);quantity->setMinimumHeight(40);quantity->setValue(m_settings->value(QStringLiteral("updates/hours"),24).toInt());grid->addWidget(quantityLabel,4,0);grid->addWidget(quantity,4,1);
-    QLabel *dateLabel=translatedLabel("Local date and time","التاريخ والوقت المحليان","bodyText",card);QDateTimeEdit *date=new QDateTimeEdit(card);date->setObjectName(QStringLiteral("libraryUpdateDate"));date->setCalendarPopup(false);date->setDisplayFormat(QStringLiteral("yyyy-MM-dd  HH:mm"));date->setMinimumHeight(40);date->setDateTime(m_settings->value(QStringLiteral("updates/date"),QDateTime::currentDateTime().addDays(1)).toDateTime().toLocalTime());grid->addWidget(dateLabel,5,0);grid->addWidget(date,5,1);
+    QLabel *quantityLabel=translatedLabel("Hours between checks","الساعات بين الفحوصات","bodyText",card);QSpinBox *quantity=new QSpinBox(card);quantity->setObjectName(QStringLiteral("libraryUpdateFrequency"));quantity->setRange(1,720);quantity->setValue(m_settings->value(QStringLiteral("updates/hours"),24).toInt());grid->addWidget(quantityLabel,4,0);grid->addWidget(quantity,4,1);
+    QLabel *dateLabel=translatedLabel("Local date and time","التاريخ والوقت المحليان","bodyText",card);QDateTimeEdit *date=new QDateTimeEdit(card);date->setObjectName(QStringLiteral("libraryUpdateDate"));date->setCalendarPopup(false);date->setDisplayFormat(QStringLiteral("yyyy-MM-dd  HH:mm"));date->setDateTime(m_settings->value(QStringLiteral("updates/date"),QDateTime::currentDateTime().addDays(1)).toDateTime().toLocalTime());grid->addWidget(dateLabel,5,0);grid->addWidget(date,5,1);
     auto visibility=[this,mode,quantity,quantityLabel,date,dateLabel](){const QString selected=mode->currentData().toString();const bool launches=selected==QStringLiteral("launches"),interval=selected==QStringLiteral("interval");quantityLabel->setText(launches?t("Launches between checks","مرات التشغيل بين الفحوصات"):t("Hours between checks","الساعات بين الفحوصات"));quantityLabel->setProperty("englishCopy",launches?QStringLiteral("Launches between checks"):QStringLiteral("Hours between checks"));quantityLabel->setProperty("arabicCopy",launches?QStringLiteral("مرات التشغيل بين الفحوصات"):QStringLiteral("الساعات بين الفحوصات"));quantity->setMaximum(launches?100:720);quantity->setValue(m_settings->value(launches?QStringLiteral("updates/launches"):QStringLiteral("updates/hours"),launches?3:24).toInt());quantity->setVisible(launches || interval);quantityLabel->setVisible(launches || interval);date->setVisible(selected==QStringLiteral("date"));dateLabel->setVisible(selected==QStringLiteral("date"));};visibility();connect(mode,static_cast<void(QComboBox::*)(int)>(&QComboBox::currentIndexChanged),this,[visibility](int){visibility();});
     QLabel *feedback=translatedLabel("Changes take effect after Apply. Automatic source defaults to SDIO when no library is detected.","التغييرات تُنفّذ بعد تطبيق. المصدر التلقائي يستخدم SDIO عند عدم اكتشاف مكتبة.","subText",card);feedback->setWordWrap(true);grid->addWidget(feedback,6,0,1,2);
     QPushButton *apply=translatedButton("Apply schedule","تطبيق الجدولة","primaryButton",card),*check=translatedButton("Check now","افحص الآن","outlineButton",card);apply->setObjectName(QStringLiteral("applyLibraryUpdateSchedule"));check->setObjectName(QStringLiteral("checkLibraryUpdatesNow"));QHBoxLayout *commands=new QHBoxLayout;commands->setSpacing(12);commands->addWidget(apply,1);commands->addWidget(check,1);grid->addLayout(commands,7,0,1,2);

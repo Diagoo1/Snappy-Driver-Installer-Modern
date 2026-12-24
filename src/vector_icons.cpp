@@ -1,4 +1,6 @@
 #include "vector_icons.h"
+#include "theme.h"
+#include <QLabel>
 #include <QSvgRenderer>
 #include <QPainter>
 #include <QPixmap>
@@ -10,7 +12,8 @@
 #include <QtMath>
 
 namespace {
-QSharedPointer<QSvgRenderer> renderer(const QString &name,const QColor &color){
+QSharedPointer<QSvgRenderer> renderer(const QString &name,const QColor &wanted){
+    const QColor color=Theme::tint(wanted);
     static QHash<QString,QSharedPointer<QSvgRenderer> > cache;
     const QString key=name+color.name();
     if(cache.contains(key))return cache.value(key);
@@ -43,6 +46,8 @@ QPixmap VectorIcons::pixmap(const QString &name,const QColor &color,int logicalS
     QPixmap result(qCeil(logicalSize*dpr),qCeil(logicalSize*dpr));result.fill(Qt::transparent);result.setDevicePixelRatio(dpr);
     QPainter p(&result);VectorIcons::paint(&p,name,QRectF(0,0,logicalSize,logicalSize),color);return result;
 }
+void VectorIcons::show(QLabel *label,const QString &name,const QColor &color,int logicalSize){label->setProperty("symbolName",name);label->setProperty("symbolColor",color);label->setProperty("symbolSize",logicalSize);label->setPixmap(pixmap(name,color,logicalSize));}
+void VectorIcons::refresh(QWidget *root){for(QLabel *label:root->findChildren<QLabel*>()){const QString name=label->property("symbolName").toString();if(!name.isEmpty())label->setPixmap(pixmap(name,label->property("symbolColor").value<QColor>(),label->property("symbolSize").toInt()));}}
 void VectorIcons::paint(QPainter *p,const QString &name,const QRectF &rect,const QColor &color){
     if(!p || rect.isEmpty())return;
     p->save();p->setOpacity(p->opacity()*color.alphaF());p->setRenderHint(QPainter::Antialiasing);

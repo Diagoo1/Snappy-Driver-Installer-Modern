@@ -10,8 +10,8 @@ class ScanAndPerformanceWiring(unittest.TestCase):
         self.assertIn('UI © 2026 Tarek Sadek',read('src/sidebar.cpp'))
         self.assertIn('Original SDIO contributors',read('resources.rc'))
         self.assertIn('GPL-3.0-or-later',read('resources.rc'))
-        self.assertIn('TARGET = SnappyDriverInstaller-TS',read('SDIO_Modern_Qt.pro'))
-        self.assertIn('SnappyDriverInstaller-TS.exe',read('tools/integration/build_native_engine.ps1'))
+        self.assertIn('TARGET = SnappyDriverInstaller',read('SDIO_Modern_Qt.pro'))
+        self.assertIn('SnappyDriverInstaller.exe',read('tools/integration/build_native_engine.ps1'))
         self.assertNotIn('OfflineRoot',read('tools/build.ps1'))
     def test_overlay_is_actual_progress_not_fake_progress(self):
         overlay=read('src/scan_overlay.cpp')
