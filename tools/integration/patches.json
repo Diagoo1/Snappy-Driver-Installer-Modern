@@ -392,6 +392,12 @@
       "count": 1
     },
     {
+      "file": "source/matcher.cpp",
+      "old": "    for(int i=0;i<NUM_DECS;i++)if(!_strcmpi(buf+3,nts[i]+2))return i;\n    return -1;\n}",
+      "new": "    for(int i=0;i<NUM_DECS;i++)if(!_strcmpi(buf+3,nts[i]+2))return i;\n    // SDIO Modern repair: an unlisted build number was treated as undecorated, so a\n    // driver for another architecture or a newer Windows looked valid. Use the nearest\n    // listed build that is not lower (or the newest) with the same architecture and version.\n    const char *wanted=strstr(buf+3,\"...\");\n    if(wanted&&atoi(wanted+3)>0)\n    {\n        const int build=atoi(wanted+3);\n        const size_t prefix=wanted-(buf+3);\n        int best=-1;\n        for(int i=0;i<NUM_DECS;i++)\n        {\n            const char *row=nts[i]+2;\n            const char *dots=strstr(row,\"...\");\n            if(!dots||!nts_build[i]||static_cast<size_t>(dots-row)!=prefix||_strnicmp(buf+3,row,prefix))continue;\n            if(best<0||(nts_build[best]<build?nts_build[i]>nts_build[best]:nts_build[i]>=build&&nts_build[i]<nts_build[best]))best=i;\n        }\n        return best;\n    }\n    return -1;\n}",
+      "count": 1
+    },
+    {
       "file": "source/matcher.h",
       "old": "#define NUM_DECS 56*6",
       "new": "#define NUM_DECS 62*6",

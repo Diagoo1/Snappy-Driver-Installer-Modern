@@ -23,11 +23,16 @@ class RuntimeRepairs(unittest.TestCase):
             actual = (SOURCES/'origin-patched'/file).read_bytes().decode('latin1').replace('\r\n','\n')
             self.assertEqual(expected,actual)
 
-    def test_matcher_has_no_algorithm_patch(self):
+    def test_matcher_algorithm_has_only_the_unlisted_build_repair(self):
         table = re.compile(r'(const (?:int |char \*)nts\w*\[NUM_DECS\]=\s*\{)(.*?)(\n\};)', re.S)
         read = lambda folder, name: (SOURCES/folder/'source'/name).read_bytes().decode('latin1').replace('\r\n','\n')
         original, patched = read('origin-upstream','matcher.cpp'), read('origin-patched','matcher.cpp')
-        self.assertEqual(table.sub(r'\1\3',original), table.sub(r'\1\3',patched))
+        repairs = [c for c in json.loads((ROOT/'tools/integration/patches.json').read_text())['changes'] if 'SDIO Modern repair: an unlisted build number' in c['new']]
+        self.assertEqual(len(repairs),1)
+        # The original lookup and its fallback stay; the repair only runs between them.
+        head, tail = repairs[0]['old'].split('\n',1)
+        self.assertTrue(repairs[0]['new'].startswith(head+'\n') and repairs[0]['new'].endswith(tail))
+        self.assertEqual(table.sub(r'\1\3',original), table.sub(r'\1\3',patched).replace(repairs[0]['new'],repairs[0]['old']))
         # Every table has one row per Windows build, as many as the header declares.
         declared = int(re.search(r'#define NUM_DECS (\d+)\*6', read('origin-patched','matcher.h')).group(1))
         rows = [len(re.findall(r'^\s*(?:"nt|\d+,)', body, re.M)) for _, body, _ in table.findall(patched)]

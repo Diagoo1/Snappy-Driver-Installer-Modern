@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.23.11 Beta
+
+- Reject drivers for another architecture or a newer Windows when their INF names a Windows build missing from the engine tables. Official SDIO 2.0.10 has the same fault: it treats such a driver as valid everywhere.
+
 ## 0.23.10 Beta
 
 - Offer newer Beta releases to Beta builds; the previous check looked at stable releases only and could never find one.

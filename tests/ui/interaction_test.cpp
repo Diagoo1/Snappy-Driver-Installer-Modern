@@ -199,9 +199,11 @@ int main(int argc,char **argv){
         const QList<SidebarItem*> buttons=sidebar->findChildren<SidebarItem*>();
         check(buttons.size()==5,"five navigation destinations including About");
         for(SidebarItem *button:buttons)check(button->property("pageIndex").toInt()!=4,"installer is absent from navigation");
-        sidebar->setCurrentPage(1);QTest::qWait(45);
-        sidebar->grab().save(QDir(app.applicationDirPath()).filePath(QStringLiteral("sidebar-active-motion.png")));
-        check(sidebar->activeY()>buttons[0]->y() && sidebar->activeY()<buttons[1]->y(),"selected sidebar surface and marker visibly travel between destinations");
+        // Record every frame instead of one at a fixed time: a busy computer delays single frames.
+        QVector<qreal> travel;sidebar->setCurrentPage(1);
+        for(int frame=0;frame<80 && sidebar->activeY()!=buttons[1]->y();++frame){travel<<sidebar->activeY();if(frame==4)sidebar->grab().save(QDir(app.applicationDirPath()).filePath(QStringLiteral("sidebar-active-motion.png")));QTest::qWait(8);}
+        bool between=false;std::printf("sidebar frames:");for(qreal y:travel){std::printf(" %.0f",y);between=between || (y>buttons[0]->y() && y<buttons[1]->y());}std::printf(" (from %d to %d)\n",buttons[0]->y(),buttons[1]->y());
+        check(between && sidebar->activeY()==buttons[1]->y(),"selected sidebar surface and marker visibly travel between destinations");
         QTest::qWait(220);check(qAbs(sidebar->activeY()-buttons[1]->y())<1,"selected sidebar surface settles on its destination");
         QEvent navEnter(QEvent::Enter),navLeave(QEvent::Leave);QApplication::sendEvent(buttons[0],&navEnter);QTest::qWait(200);QApplication::sendEvent(buttons[0],&navLeave);QApplication::sendEvent(buttons[1],&navEnter);QTest::qWait(45);
         sidebar->grab().save(QDir(app.applicationDirPath()).filePath(QStringLiteral("sidebar-hover-motion.png")));
@@ -222,8 +224,9 @@ int main(int argc,char **argv){
         check(sidebar->width()>84 && sidebar->width()<224,"sidebar animates through intermediate widths");
         QTest::qWait(300);check(sidebar->width()==84,"sidebar reaches collapsed width");
         sidebar->toggleCollapsed();QTest::qWait(320);
-        buttons.first()->setHoverAmount(0);QEvent enter(QEvent::Enter);QApplication::sendEvent(buttons.first(),&enter);QTest::qWait(50);
-        check(buttons.first()->hoverAmount()>0 && buttons.first()->hoverAmount()<1,"navigation hover interpolates");
+        buttons.first()->setHoverAmount(0);QEvent enter(QEvent::Enter);QApplication::sendEvent(buttons.first(),&enter);
+        bool hoverBetween=false;for(int frame=0;frame<80 && buttons.first()->hoverAmount()<1;++frame){QTest::qWait(8);hoverBetween=hoverBetween || (buttons.first()->hoverAmount()>0 && buttons.first()->hoverAmount()<1);}
+        check(hoverBetween && buttons.first()->hoverAmount()==1,"navigation hover interpolates");
         QMetaObject::invokeMethod(&window,"navigate",Q_ARG(int,1));
         QStackedWidget *pages=window.findChild<QStackedWidget*>();
         check(pages->currentIndex()==1 && pages->currentWidget()->graphicsEffect(),"page transition has a running effect");QTest::qWait(220);

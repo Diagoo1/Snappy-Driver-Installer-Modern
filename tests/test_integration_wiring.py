@@ -15,6 +15,7 @@ class SourceWiring(unittest.TestCase):
         row=re.compile(r'^\s*(?:"nt[^"]*",\s*){6}//|^\s*(?:\d+,\s*){5}\d+, //')
         for patch in json.loads(text('tools/integration/patches.json'))['changes']:
             if patch['file']!='source/matcher.cpp':continue
+            if 'SDIO Modern repair: an unlisted build number' in patch['new']:continue # checked in test_runtime_repairs
             old,new=patch['old'].split('\n'),patch['new'].split('\n');k=0
             for line in new:
                 if k<len(old) and line==old[k]:k+=1
