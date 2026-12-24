@@ -37,6 +37,7 @@ public:
     static const std::vector<itembar_t>& items(const Manager& m){return m.items_list;}
     static std::vector<itembar_t>& items(Manager& m){return m.items_list;}
     static ofst instance(const Device& d){return d.InstanceId;}
+    static const GUID& setupClass(const Device& d){return d.DeviceInfoData.ClassGuid;}
     static std::size_t first(const Devicematch& d){return d.start_matches;}
     static std::size_t count(const Devicematch& d){return d.num_matches;}
 };
@@ -386,6 +387,8 @@ Snapshot OriginCore::scan(const Paths& paths,const EventSink& sink)
         d.manufacturer=wide(text.getw(device->getMfg()));d.problemCode=device->getProblem();
         d.matchStatus=SdioQtAccess::count(*match)==0?static_cast<std::uint32_t>(match->getStatus()):0;
         wchar_t category[BUFLEN]={};device->getClassDesc(category);d.category=category;
+        wchar_t setupClass[64]={};if(SetupDiClassNameFromGuidW(&SdioQtAccess::setupClass(*device),setupClass,64,0)) // MAX_CLASS_NAME_LEN is 32
+            d.setupClass=setupClass;
         if(device->getHardwareID())d.hardwareIds=multiString(text.getw(device->getHardwareID()));
         if(device->getCompatibleIDs())d.compatibleIds=multiString(text.getw(device->getCompatibleIDs()));
         const Driver* current=match->driver;d.hasInstalledDriver=current!=0;

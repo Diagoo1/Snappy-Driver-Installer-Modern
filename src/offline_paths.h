@@ -9,6 +9,17 @@
 #include <QSaveFile>
 #include <QDateTime>
 #include <stdexcept>
+#ifdef Q_OS_WIN
+#include <windows.h>
+#endif
+inline bool onNetworkShare(const QString &path){
+    const QString full=QDir::fromNativeSeparators(QFileInfo(path).absoluteFilePath());
+    if(full.startsWith(QStringLiteral("//")))return true;
+#ifdef Q_OS_WIN
+    if(full.size()>1 && full.at(1)==QLatin1Char(':')){const QString root=full.left(2)+QLatin1Char('\\');return GetDriveTypeW(reinterpret_cast<LPCWSTR>(root.utf16()))==DRIVE_REMOTE;}
+#endif
+    return false;
+}
 inline QString libraryFamily(const QString &drivers,const QString &indexes){
     const QString leaf=QFileInfo(indexes).fileName();if(leaf.compare(QStringLiteral("SDI"),Qt::CaseInsensitive)==0)return QStringLiteral("SDI");if(leaf.compare(QStringLiteral("SDIO"),Qt::CaseInsensitive)==0)return QStringLiteral("SDIO");
     const QDir indexRoot(indexes);const bool onlySdi=indexRoot.exists(QStringLiteral("SDI")),onlySdio=indexRoot.exists(QStringLiteral("SDIO"));if(onlySdi!=onlySdio)return onlySdi?QStringLiteral("SDI"):QStringLiteral("SDIO");

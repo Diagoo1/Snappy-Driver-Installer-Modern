@@ -52,6 +52,7 @@ SOURCES += \
     src/driver_row_delegate.cpp \
     src/title_bar.cpp
 HEADERS += \
+    src/app_version.h src/motion_preference.h \
     src/online_packages.h \
     src/online_dialog.h \
     src/support_report.h \

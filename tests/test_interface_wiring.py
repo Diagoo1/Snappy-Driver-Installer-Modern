@@ -40,6 +40,11 @@ class InterfaceWiringTests(unittest.TestCase):
   self.assertNotIn('R17 UI UPDATE',read('src/title_bar.cpp'))
   version=read('VERSION.txt').strip().replace('.',',')+',0'
   self.assertIn('FILEVERSION '+version,read('resources.rc'))
+  plain=read('VERSION.txt').strip()
+  self.assertIn('#define SDIO_APP_VERSION "'+plain+'"',read('src/app_version.h'))
+  self.assertIn('version="'+plain+'.0"',read('app.manifest'))
+  for unit in ('src/main.cpp','src/app_update.cpp','src/support_report.cpp','i18n/arabic.json','i18n/english.json'):
+   self.assertNotIn(plain,read(unit),unit+' must use SDIO_APP_VERSION')
   self.assertIn('UI © 2026 Tarek Sadek',read('src/sidebar.cpp'))
  def test_build_files_include_new_picker_and_cpp_is_not_faked(self):
   for unit in ('src/searchable_language_combo.cpp','src/searchable_language_combo.h'):

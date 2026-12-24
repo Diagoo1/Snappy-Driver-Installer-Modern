@@ -144,7 +144,7 @@ DriverDetailsDialog::DriverDetailsDialog(const DriverEntry &entry,bool demo,bool
     content->setSpacing(13);
     QHBoxLayout *header=new QHBoxLayout();
     QLabel *icon=new QLabel(body);
-    icon->setPixmap(VectorIcons::pixmap(VectorIcons::forDeviceClass(entry.device.deviceClass+QStringLiteral(" ")+entry.device.name),QColor("#18A9B6"),36));
+    icon->setPixmap(VectorIcons::pixmap(VectorIcons::forDeviceClass(entry.device.classKey()+QStringLiteral(" ")+entry.device.name),QColor("#18A9B6"),36));
     header->addWidget(icon);
     QVBoxLayout *headText=new QVBoxLayout();
     headText->setSpacing(4);

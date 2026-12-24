@@ -34,6 +34,7 @@ struct Candidate : DriverData {
 };
 struct Device {
     std::wstring instanceId, name, manufacturer, category;
+    std::wstring setupClass; // Windows class name such as Net; unlike category it is never translated
     std::vector<std::wstring> hardwareIds, compatibleIds;
     std::uint32_t problemCode, matchStatus;
     bool hasInstalledDriver;

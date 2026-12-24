@@ -16,7 +16,7 @@
 #include <libtorrent/add_torrent_params.hpp>
 #include <libtorrent/torrent_handle.hpp>
 int main(int argc,char **argv){QCoreApplication app(argc,argv);
-    try{namespace lt=libtorrent;Fixture fixture;fixture.peerOnly=true;fixture.rebuild();OnlinePackages::Catalog catalog=OnlinePackages::parse(fixture.torrent);catalog.transfer.downloadKiB=1024;catalog.transfer.uploadKiB=64;catalog.transfer.connections=4;
+    try{namespace lt=libtorrent;Fixture fixture;fixture.peerOnly=true;if(app.arguments().contains(QStringLiteral("--hybrid")))fixture.pad();else fixture.rebuild();OnlinePackages::Catalog catalog=OnlinePackages::parse(fixture.torrent);catalog.transfer.downloadKiB=1024;catalog.transfer.uploadKiB=64;catalog.transfer.connections=4;
         QTemporaryDir directory;QDir root(directory.path());const QString seedPath=root.filePath(QStringLiteral("seed")),cache=root.filePath(QStringLiteral("cache"));QDir().mkpath(cache);
         QByteArray all;
         for(int i=0;i<fixture.names.size();++i){const QString path=QDir(seedPath).filePath(QStringLiteral("SDIO_Update/")+QString::fromUtf8(fixture.names[i]));QDir().mkpath(QFileInfo(path).absolutePath());QFile file(path);

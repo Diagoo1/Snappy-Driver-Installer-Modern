@@ -210,6 +210,192 @@
       "old": "void Driverpack::saveindex()\n{\n    wchar_t filename[BUFLEN];\n    FILE *f;\n    size_t sz;\n    int version=VER_INDEX;\n    char *mem,*p,*mem_pack;\n\n    getindexfilename(col->getIndex_bin_dir(),L\"bin\",filename);\n    if(!System.canWriteFile(filename,L\"wb\"))\n    {\n        Log.print_err(\"ERROR in driverpack_saveindex(): Write-protected,'%S'\\n\",filename);\n        return;\n    }\n    f=_wfopen(filename,L\"wb\");\n\n    // calculate size of all data\n    sz=\n        inffile.size()*sizeof(data_inffile_t)+\n        manufacturer_list.size()*sizeof(data_manufacturer_t)+\n        desc_list.size()*sizeof(data_desc_t)+\n        HWID_list.size()*sizeof(data_HWID_t)+\n        text_ind.getSize()+\n        indexes.getSize()*sizeof(Hashitem)+sizeof(int)+\n        6*sizeof(int)*2;\n\n    // construct a buffer in memory of the entire index\n    p=mem=new char[sz];\n    fwrite(\"SDW\",3,1,f);\n    fwrite(&version,sizeof(int),1,f);\n\n    p=inffile.savedata(p);\n    p=manufacturer_list.savedata(p);\n    p=desc_list.savedata(p);\n    p=HWID_list.savedata(p);\n    p=text_ind.savedata(p);\n    p=indexes.savedata(p);\n\n    // compress the output and write\n    if(Settings.flags&COLLECTION_USE_LZMA)\n    {\n        mem_pack=new char[sz];\n        sz=encode(mem_pack,sz,mem,sz);\n        fwrite(mem_pack,sz,1,f);\n        delete[] mem_pack;\n    }\n    else fwrite(mem,sz,1,f);\n\n    delete[] mem;\n    fclose(f);\n    type=DRIVERPACK_TYPE_INDEXED;\n}\n",
       "new": "void Driverpack::saveindex()\n{\n    wchar_t filename[BUFLEN];\n    FILE *f;\n    size_t sz;\n    int version=VER_INDEX;\n    char *mem,*p,*mem_pack;\n\n    getindexfilename(col->getIndex_bin_dir(),L\"bin\",filename);\n    std::wstring pending=std::wstring(filename)+L\".partial\";\n    if(!System.canWriteFile(pending.c_str(),L\"wb\"))\n    {\n        Log.print_err(\"ERROR in driverpack_saveindex(): Write-protected,'%S'\\n\",filename);\n        return;\n    }\n    f=_wfopen(pending.c_str(),L\"wb\");\n    if(!f)return;\n    bool complete=true;\n\n    // calculate size of all data\n    sz=\n        inffile.size()*sizeof(data_inffile_t)+\n        manufacturer_list.size()*sizeof(data_manufacturer_t)+\n        desc_list.size()*sizeof(data_desc_t)+\n        HWID_list.size()*sizeof(data_HWID_t)+\n        text_ind.getSize()+\n        indexes.getSize()*sizeof(Hashitem)+sizeof(int)+\n        6*sizeof(int)*2;\n\n    // construct a buffer in memory of the entire index\n    p=mem=new char[sz];\n    fwrite(\"SDW\",3,1,f);\n    fwrite(&version,sizeof(int),1,f);\n\n    p=inffile.savedata(p);\n    p=manufacturer_list.savedata(p);\n    p=desc_list.savedata(p);\n    p=HWID_list.savedata(p);\n    p=text_ind.savedata(p);\n    p=indexes.savedata(p);\n\n    // compress the output and write\n    if(Settings.flags&COLLECTION_USE_LZMA)\n    {\n        mem_pack=new char[sz];\n        sz=encode(mem_pack,sz,mem,sz);\n        complete=sz && fwrite(mem_pack,sz,1,f)==1;\n        delete[] mem_pack;\n    }\n    else complete=fwrite(mem,sz,1,f)==1;\n\n    delete[] mem;\n    complete=fclose(f)==0 && complete;\n    if(!complete || !MoveFileExW(pending.c_str(),filename,MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH)){DeleteFileW(pending.c_str());Log.print_err(\"Index write failed; previous cache preserved.\\n\");return;}\n    type=DRIVERPACK_TYPE_INDEXED;\n}\n",
       "count": 1
+    },
+    {
+      "file": "source/matcher.cpp",
+      "old": "    \"nt.10.0...15063\",  \"ntx86.10.0...15063\",  \"ntamd64.10.0...15063\",  \"ntia64.10.0...15063\",  \"ntarm.10.0...15063\",  \"ntarm64.10.0...15063\", //   Win 10 v1703\n    \"nt.10.0...16209\",  \"ntx86.10.0...16209\",  \"ntamd64.10.0...16209\",  \"ntia64.10.0...16209\",  \"ntarm.10.0...16209\",  \"ntarm64.10.0...16209\", //   Win 10 creators update",
+      "new": "    \"nt.10.0...15063\",  \"ntx86.10.0...15063\",  \"ntamd64.10.0...15063\",  \"ntia64.10.0...15063\",  \"ntarm.10.0...15063\",  \"ntarm64.10.0...15063\", //   Win 10 v1703\n    \"nt.10.0...16000\",  \"ntx86.10.0...16000\",  \"ntamd64.10.0...16000\",  \"ntia64.10.0...16000\",  \"ntarm.10.0...16000\",  \"ntarm64.10.0...16000\", //   Win 10 creators update\n    \"nt.10.0...16209\",  \"ntx86.10.0...16209\",  \"ntamd64.10.0...16209\",  \"ntia64.10.0...16209\",  \"ntarm.10.0...16209\",  \"ntarm64.10.0...16209\", //   Win 10 creators update",
+      "count": 1
+    },
+    {
+      "file": "source/matcher.cpp",
+      "old": "    \"nt.10.0...17134\",  \"ntx86.10.0...17134\",  \"ntamd64.10.0...17134\",  \"ntia64.10.0...17134\",  \"ntarm.10.0...17134\",  \"ntarm64.10.0...17134\", //   Win 10 v1803        Server 2016\n    \"nt.10.0...17704\",  \"ntx86.10.0...17704\",  \"ntamd64.10.0...17704\",  \"ntia64.10.0...17704\",  \"ntarm.10.0...17704\",  \"ntarm64.10.0...17704\", //   Win 10 insider preview",
+      "new": "    \"nt.10.0...17134\",  \"ntx86.10.0...17134\",  \"ntamd64.10.0...17134\",  \"ntia64.10.0...17134\",  \"ntarm.10.0...17134\",  \"ntarm64.10.0...17134\", //   Win 10 v1803        Server 2016\n    \"nt.10.0...17700\",  \"ntx86.10.0...17700\",  \"ntamd64.10.0...17700\",  \"ntia64.10.0...17700\",  \"ntarm.10.0...17700\",  \"ntarm64.10.0...17700\", //   Win 10 insider preview\n    \"nt.10.0...17704\",  \"ntx86.10.0...17704\",  \"ntamd64.10.0...17704\",  \"ntia64.10.0...17704\",  \"ntarm.10.0...17704\",  \"ntarm64.10.0...17704\", //   Win 10 insider preview",
+      "count": 1
+    },
+    {
+      "file": "source/matcher.cpp",
+      "old": "    \"nt.10.0...18900\",  \"ntx86.10.0...18900\",  \"ntamd64.10.0...18900\",  \"ntia64.10.0...18900\",  \"ntarm.10.0...18900\",  \"ntarm64.10.0...18900\", //   Win 10\n    \"nt.10.0...19041\",  \"ntx86.10.0...19041\",  \"ntamd64.10.0...19041\",  \"ntia64.10.0...19041\",  \"ntarm.10.0...19041\",  \"ntarm64.10.0...19041\", //   Win 10 v2004/20H1   Server 2019",
+      "new": "    \"nt.10.0...18900\",  \"ntx86.10.0...18900\",  \"ntamd64.10.0...18900\",  \"ntia64.10.0...18900\",  \"ntarm.10.0...18900\",  \"ntarm64.10.0...18900\", //   Win 10\n    \"nt.10.0...19000\",  \"ntx86.10.0...19000\",  \"ntamd64.10.0...19000\",  \"ntia64.10.0...19000\",  \"ntarm.10.0...19000\",  \"ntarm64.10.0...19000\", //   Win 10\n    \"nt.10.0...19041\",  \"ntx86.10.0...19041\",  \"ntamd64.10.0...19041\",  \"ntia64.10.0...19041\",  \"ntarm.10.0...19041\",  \"ntarm64.10.0...19041\", //   Win 10 v2004/20H1   Server 2019",
+      "count": 1
+    },
+    {
+      "file": "source/matcher.cpp",
+      "old": "    \"nt.10.0...20348\",  \"ntx86.10.0...20348\",  \"ntamd64.10.0...20348\",  \"ntia64.10.0...20348\",  \"ntarm.10.0...20348\",  \"ntarm64.10.0...20348\", //                       Server 2022\n    \"nt.10.0...21250\",  \"ntx86.10.0...21250\",  \"ntamd64.10.0...21250\",  \"ntia64.10.0...21250\",  \"ntarm.10.0...21250\",  \"ntarm64.10.0...21250\", //   ?",
+      "new": "    \"nt.10.0...20348\",  \"ntx86.10.0...20348\",  \"ntamd64.10.0...20348\",  \"ntia64.10.0...20348\",  \"ntarm.10.0...20348\",  \"ntarm64.10.0...20348\", //                       Server 2022\n    \"nt.10.0...21000\",  \"ntx86.10.0...21000\",  \"ntamd64.10.0...21000\",  \"ntia64.10.0...21000\",  \"ntarm.10.0...21000\",  \"ntarm64.10.0...21000\", //   ?\n    \"nt.10.0...21250\",  \"ntx86.10.0...21250\",  \"ntamd64.10.0...21250\",  \"ntia64.10.0...21250\",  \"ntarm.10.0...21250\",  \"ntarm64.10.0...21250\", //   ?",
+      "count": 1
+    },
+    {
+      "file": "source/matcher.cpp",
+      "old": "    \"nt.10.0...25952\",  \"ntx86.10.0...25952\",  \"ntamd64.10.0...25952\",  \"ntia64.10.0...25952\",  \"ntarm.10.0...25952\",  \"ntarm64.10.0...25952\", //   Win 11\n    \"nt.10.0...26052\",  \"ntx86.10.0...26052\",  \"ntamd64.10.0...26052\",  \"ntia64.10.0...26052\",  \"ntarm.10.0...26052\",  \"ntarm64.10.0...26052\", //   Win 11 insider preview",
+      "new": "    \"nt.10.0...25952\",  \"ntx86.10.0...25952\",  \"ntamd64.10.0...25952\",  \"ntia64.10.0...25952\",  \"ntarm.10.0...25952\",  \"ntarm64.10.0...25952\", //   Win 11\n    \"nt.10.0...26000\",  \"ntx86.10.0...26000\",  \"ntamd64.10.0...26000\",  \"ntia64.10.0...26000\",  \"ntarm.10.0...26000\",  \"ntarm64.10.0...26000\", //   Win 11 insider preview\n    \"nt.10.0...26052\",  \"ntx86.10.0...26052\",  \"ntamd64.10.0...26052\",  \"ntia64.10.0...26052\",  \"ntarm.10.0...26052\",  \"ntarm64.10.0...26052\", //   Win 11 insider preview",
+      "count": 1
+    },
+    {
+      "file": "source/matcher.cpp",
+      "old": "    \"nt.10.0...26200\",  \"ntx86.10.0...26200\",  \"ntamd64.10.0...26200\",  \"ntia64.10.0...26200\",  \"ntarm.10.0...26200\",  \"ntarm64.10.0...26200\", //   Win 11 v25H2\n    //",
+      "new": "    \"nt.10.0...26200\",  \"ntx86.10.0...26200\",  \"ntamd64.10.0...26200\",  \"ntia64.10.0...26200\",  \"ntarm.10.0...26200\",  \"ntarm64.10.0...26200\", //   Win 11 v25H2\n    \"nt.10.0...26300\",  \"ntx86.10.0...26300\",  \"ntamd64.10.0...26300\",  \"ntia64.10.0...26300\",  \"ntarm.10.0...26300\",  \"ntarm64.10.0...26300\", //   Win 11 v26H2\n    //",
+      "count": 1
+    },
+    {
+      "file": "source/matcher.cpp",
+      "old": "   100,   100,   100,   100,   100,  100, // 10 (creators update)\n   100,   100,   100,   100,   100,  100, // 10 (insider preview)",
+      "new": "   100,   100,   100,   100,   100,  100, // 10 (creators update)\n   100,   100,   100,   100,   100,  100, // 10 (creators update)\n   100,   100,   100,   100,   100,  100, // 10 (insider preview)",
+      "count": 1
+    },
+    {
+      "file": "source/matcher.cpp",
+      "old": "   100,   100,   100,   100,   100,  100, // 10 (1709)\n   100,   100,   100,   100,   100,  100, // 10 (1803)",
+      "new": "   100,   100,   100,   100,   100,  100, // 10 (1709)\n   100,   100,   100,   100,   100,  100, // 10 (1803)\n   100,   100,   100,   100,   100,  100, // 10 (1803)",
+      "count": 1
+    },
+    {
+      "file": "source/matcher.cpp",
+      "old": "   100,   100,   100,   100,   100,  100, // 10 (1909)\n   100,   100,   100,   100,   100,  100, // 10 (20H1)",
+      "new": "   100,   100,   100,   100,   100,  100, // 10 (1909)\n   100,   100,   100,   100,   100,  100, // 10\n   100,   100,   100,   100,   100,  100, // 10 (20H1)",
+      "count": 1
+    },
+    {
+      "file": "source/matcher.cpp",
+      "old": "   100,   100,   100,   100,   100,  100, // 10 (Server 2022)\n   100,   100,   100,   100,   100,  100, // 10 (?)",
+      "new": "   100,   100,   100,   100,   100,  100, // 10 (Server 2022)\n   100,   100,   100,   100,   100,  100, // 10 (?)\n   100,   100,   100,   100,   100,  100, // 10 (?)",
+      "count": 1
+    },
+    {
+      "file": "source/matcher.cpp",
+      "old": "   100,   100,   100,   100,   100,  100, // 11 (insider preview)\n   100,   100,   100,   100,   100,  100, // 11 (24H2 - Server 2025)",
+      "new": "   100,   100,   100,   100,   100,  100, // 11 (insider preview)\n   100,   100,   100,   100,   100,  100, // 11 (insider preview)\n   100,   100,   100,   100,   100,  100, // 11 (24H2 - Server 2025)",
+      "count": 1
+    },
+    {
+      "file": "source/matcher.cpp",
+      "old": "   100,   100,   100,   100,   100,  100, // 11 (25H2)\n   //",
+      "new": "   100,   100,   100,   100,   100,  100, // 11 (25H2)\n   100,   100,   100,   100,   100,  100, // 11 (26H2)\n   //",
+      "count": 1
+    },
+    {
+      "file": "source/matcher.cpp",
+      "old": "   15063,   15063,   15063,   15063,   15063,  15063, // 10 (1703)\n   16209,   16209,   16209,   16209,   16209,  16209, // 10 (creators update)",
+      "new": "   15063,   15063,   15063,   15063,   15063,  15063, // 10 (1703)\n   16000,   16000,   16000,   16000,   16000,  16000, // 10 (creators update)\n   16209,   16209,   16209,   16209,   16209,  16209, // 10 (creators update)",
+      "count": 1
+    },
+    {
+      "file": "source/matcher.cpp",
+      "old": "   17134,   17134,   17134,   17134,   17134,  17134, // 10 (1803)\n   17704,   17704,   17704,   17704,   17704,  17704, // 10 (1803)",
+      "new": "   17134,   17134,   17134,   17134,   17134,  17134, // 10 (1803)\n   17700,   17700,   17700,   17700,   17700,  17700, // 10 (1803)\n   17704,   17704,   17704,   17704,   17704,  17704, // 10 (1803)",
+      "count": 1
+    },
+    {
+      "file": "source/matcher.cpp",
+      "old": "   18900,   18900,   18900,   18900,   18900,  18900, // 10\n   19041,   19041,   19041,   19041,   19041,  19041, // 10 (20H1)",
+      "new": "   18900,   18900,   18900,   18900,   18900,  18900, // 10\n   19000,   19000,   19000,   19000,   19000,  19000, // 10\n   19041,   19041,   19041,   19041,   19041,  19041, // 10 (20H1)",
+      "count": 1
+    },
+    {
+      "file": "source/matcher.cpp",
+      "old": "   20348,   20348,   20348,   20348,   20348,  20348, // 10 (Server 2022)\n   21250,   21250,   21250,   21250,   21250,  21250, // 10 (?)",
+      "new": "   20348,   20348,   20348,   20348,   20348,  20348, // 10 (Server 2022)\n   21000,   21000,   21000,   21000,   21000,  21000, // 10 (?)\n   21250,   21250,   21250,   21250,   21250,  21250, // 10 (?)",
+      "count": 1
+    },
+    {
+      "file": "source/matcher.cpp",
+      "old": "   25952,   25952,   25952,   25952,   25952,  25952, // 11 (?)\n   26052,   26052,   26052,   26052,   26052,  26052, // 11 (insider preview)",
+      "new": "   25952,   25952,   25952,   25952,   25952,  25952, // 11 (?)\n   26000,   26000,   26000,   26000,   26000,  26000, // 11 (insider preview)\n   26052,   26052,   26052,   26052,   26052,  26052, // 11 (insider preview)",
+      "count": 1
+    },
+    {
+      "file": "source/matcher.cpp",
+      "old": "   26200,   26200,   26200,   26200,   26200,  26200, // 11 (25H2)\n   //",
+      "new": "   26200,   26200,   26200,   26200,   26200,  26200, // 11 (25H2)\n   26300,   26300,   26300,   26300,   26300,  26300, // 11 (26H2)\n   //",
+      "count": 1
+    },
+    {
+      "file": "source/matcher.cpp",
+      "old": "    0,  1,  2,  3,  4,  5, // 10 (creators update)\n    0,  1,  2,  3,  4,  5, // 10 (insider preview)",
+      "new": "    0,  1,  2,  3,  4,  5, // 10 (creators update)\n    0,  1,  2,  3,  4,  5, // 10 (creators update)\n    0,  1,  2,  3,  4,  5, // 10 (insider preview)",
+      "count": 1
+    },
+    {
+      "file": "source/matcher.cpp",
+      "old": "    0,  1,  2,  3,  4,  5, // 10 (1803)\n    0,  1,  2,  3,  4,  5, // 10 (insider preview)",
+      "new": "    0,  1,  2,  3,  4,  5, // 10 (1803)\n    0,  1,  2,  3,  4,  5, // 10 (1803)\n    0,  1,  2,  3,  4,  5, // 10 (insider preview)",
+      "count": 1
+    },
+    {
+      "file": "source/matcher.cpp",
+      "old": "    0,  1,  2,  3,  4,  5, // 10 (1909)\n    0,  1,  2,  3,  4,  5, // 10",
+      "new": "    0,  1,  2,  3,  4,  5, // 10 (1909)\n    0,  1,  2,  3,  4,  5, // 10\n    0,  1,  2,  3,  4,  5, // 10",
+      "count": 1
+    },
+    {
+      "file": "source/matcher.cpp",
+      "old": "    0,  1,  2,  3,  4,  5, // 10 (Server 2022)\n    0,  1,  2,  3,  4,  5, // 10 (?)",
+      "new": "    0,  1,  2,  3,  4,  5, // 10 (Server 2022)\n    0,  1,  2,  3,  4,  5, // 10 (?)\n    0,  1,  2,  3,  4,  5, // 10 (?)",
+      "count": 1
+    },
+    {
+      "file": "source/matcher.cpp",
+      "old": "    0,  1,  2,  3,  4,  5, // 11 (insider preview)\n    0,  1,  2,  3,  4,  5, // 11 (24H2 - Server 2025)",
+      "new": "    0,  1,  2,  3,  4,  5, // 11 (insider preview)\n    0,  1,  2,  3,  4,  5, // 11 (insider preview)\n    0,  1,  2,  3,  4,  5, // 11 (24H2 - Server 2025)",
+      "count": 1
+    },
+    {
+      "file": "source/matcher.cpp",
+      "old": "    0,  1,  2,  3,  4,  5, // 11 (25H2)\n    //",
+      "new": "    0,  1,  2,  3,  4,  5, // 11 (25H2)\n    0,  1,  2,  3,  4,  5, // 11 (26H2)\n    //",
+      "count": 1
+    },
+    {
+      "file": "source/matcher.cpp",
+      "old": "    64,   164,   164,   164,   164,  164, // 10 (creators update)\n    64,   164,   164,   164,   164,  164, // 10 (insider preview)",
+      "new": "    64,   164,   164,   164,   164,  164, // 10 (creators update)\n    64,   164,   164,   164,   164,  164, // 10 (creators update)\n    64,   164,   164,   164,   164,  164, // 10 (insider preview)",
+      "count": 1
+    },
+    {
+      "file": "source/matcher.cpp",
+      "old": "    64,   164,   164,   164,   164,  164, // 10 (1709)\n    64,   164,   164,   164,   164,  164, // 10 (1803)",
+      "new": "    64,   164,   164,   164,   164,  164, // 10 (1709)\n    64,   164,   164,   164,   164,  164, // 10 (1803)\n    64,   164,   164,   164,   164,  164, // 10 (1803)",
+      "count": 1
+    },
+    {
+      "file": "source/matcher.cpp",
+      "old": "    64,   164,   164,   164,   164,  164, // 10 (1909)\n    64,   164,   164,   164,   164,  164, // 10",
+      "new": "    64,   164,   164,   164,   164,  164, // 10 (1909)\n    64,   164,   164,   164,   164,  164, // 10\n    64,   164,   164,   164,   164,  164, // 10",
+      "count": 1
+    },
+    {
+      "file": "source/matcher.cpp",
+      "old": "    64,   164,   164,   164,   164,  164, // 10 (Server 2022)\n    64,   164,   164,   164,   164,  164, // 10 (?)",
+      "new": "    64,   164,   164,   164,   164,  164, // 10 (Server 2022)\n    64,   164,   164,   164,   164,  164, // 10 (?)\n    64,   164,   164,   164,   164,  164, // 10 (?)",
+      "count": 1
+    },
+    {
+      "file": "source/matcher.cpp",
+      "old": "    65,   165,   165,   165,   165,  165, // 11 (insider preview)\n    65,   165,   165,   165,   165,  165, // 11 (24H2 - Server 2025)",
+      "new": "    65,   165,   165,   165,   165,  165, // 11 (insider preview)\n    65,   165,   165,   165,   165,  165, // 11 (insider preview)\n    65,   165,   165,   165,   165,  165, // 11 (24H2 - Server 2025)",
+      "count": 1
+    },
+    {
+      "file": "source/matcher.cpp",
+      "old": "    65,   165,   165,   165,   165,  165, // 11 (25H2)\n    //",
+      "new": "    65,   165,   165,   165,   165,  165, // 11 (25H2)\n    65,   165,   165,   165,   165,  165, // 11 (26H2)\n    //",
+      "count": 1
+    },
+    {
+      "file": "source/matcher.h",
+      "old": "#define NUM_DECS 56*6",
+      "new": "#define NUM_DECS 62*6",
+      "count": 1
     }
   ]
 }

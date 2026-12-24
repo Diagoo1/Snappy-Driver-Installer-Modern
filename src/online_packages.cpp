@@ -103,6 +103,8 @@ Catalog parse(const QByteArray &bytes){
         if(n.dict.contains("symlink path") || n.dict.value("attr").text.contains('l'))fail(QStringLiteral("Symbolic links are not accepted."));
         QStringList path;for(const Node &p:field(n,"path",'l').list){if(p.type!='s')fail(QStringLiteral("Invalid file path."));path.append(component(p.text));}
         if(path.isEmpty() || path.size()>16)fail(QStringLiteral("Invalid file path depth."));f.path=path.join(QLatin1Char('/'));
+        // BEP 47: v1+v2 hybrid torrents align files with zero-filled padding whose names repeat.
+        if(n.dict.value("attr").text.contains('p')){if(f.size>=length)fail(QStringLiteral("Invalid torrent padding size."));f.padding=true;c.total+=f.size;c.files.append(f);continue;}
         if(paths.contains(f.path.toCaseFolded()))fail(QStringLiteral("Duplicate torrent file path."));paths.insert(f.path.toCaseFolded());
         if(path.size()==2 && path[0].compare(QStringLiteral("drivers"),Qt::CaseInsensitive)==0 && path.last().startsWith(QStringLiteral("DP_"),Qt::CaseInsensitive) && path.last().endsWith(QStringLiteral(".7z"),Qt::CaseInsensitive))f.kind=Driver;
         if(path.size()==3 && (path[0].compare(QStringLiteral("indexes"),Qt::CaseInsensitive)==0 || path[0].compare(QStringLiteral("index"),Qt::CaseInsensitive)==0) && (path[1].compare(QStringLiteral("SDIO"),Qt::CaseInsensitive)==0 || path[1].compare(QStringLiteral("SDI"),Qt::CaseInsensitive)==0) && path.last().startsWith(QStringLiteral("DP_"),Qt::CaseInsensitive) && path.last().endsWith(QStringLiteral(".bin"),Qt::CaseInsensitive))f.kind=Index;
@@ -187,6 +189,7 @@ QStringList download(const Catalog &c,const QVector<int> &selection,const QStrin
         for(int seed=0;seed<c.seeds.size() && !valid;++seed){if(rejectedSeeds.contains(seed))continue;
             for(int attempt=0;attempt<2 && !valid;++attempt){try{
                 batch.clear();for(const File &file:c.files){const qint64 left=qMax(begin,file.offset),right=qMin(finish,file.offset+file.size);if(left>=right)continue;
+                    if(file.padding){batch+=QByteArray(static_cast<int>(right-left),'\0');continue;} // never served; still covered by the block hash
                     cancelled(stop);progress.message=QStringLiteral("Downloading %1").arg(file.path);if(sink)sink(progress);
                     QUrl relative;relative.setPath(c.name+QLatin1Char('/')+file.path);const QUrl url=c.seeds[seed].resolved(relative);batch+=fetch(url,left-file.offset,right-left,file.size);
                 }

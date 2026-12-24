@@ -70,7 +70,9 @@ void OriginWorker::run()
             process.start(dism,QStringList()<<QStringLiteral("/Online")<<QStringLiteral("/Export-Driver")
                 <<(QStringLiteral("/Destination:")+QString::fromStdWString(snapshotFile)));
             if(!process.waitForStarted())throw std::runtime_error("Cannot start Windows driver export.");
-            process.waitForFinished(-1);
+            // Export only reads the driver store and writes to its own new folder, so closing the app may stop it.
+            while(process.state()!=QProcess::NotRunning && !process.waitForFinished(250))
+                if(m_stop.load()){process.kill();process.waitForFinished(5000);throw std::runtime_error("Driver backup was stopped before it finished. The backup folder is incomplete.");}
             QFile details(QDir(QString::fromStdWString(snapshotFile)).filePath(QStringLiteral("export-log.txt")));
             if(details.open(QIODevice::WriteOnly))details.write(process.readAll());
             if(process.exitStatus()!=QProcess::NormalExit || process.exitCode()!=0)

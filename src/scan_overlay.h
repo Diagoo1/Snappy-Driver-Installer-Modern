@@ -2,6 +2,7 @@
 #define SDIO_SCAN_OVERLAY_H
 #include <QWidget>
 #include <QPixmap>
+#include <QRect>
 class QLabel;
 class QTimer;
 class QResizeEvent;
@@ -23,6 +24,7 @@ protected:
     void resizeEvent(QResizeEvent *event) Q_DECL_OVERRIDE;
 private:
     void layoutChildren();
+    QRect orbitArea()const;
     QPixmap m_snapshot;
     QLabel *m_title,*m_stage,*m_caption;
     QTimer *m_timer;

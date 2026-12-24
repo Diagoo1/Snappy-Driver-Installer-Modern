@@ -3,7 +3,7 @@
   <h1>مدير تعريفات الأجهزة — الواجهة الحديثة</h1>
   <p><strong>مكتبة تعريفاتك، ومحرك المطابقة الأصلي، وتجربة Windows حديثة.</strong></p>
   <p>فحص ومقارنة وإدارة التعريفات من برنامج محمول واحد.<br>من تطوير <strong>طارق صادق · Diagoo1</strong></p>
-  <p><a href="https://github.com/Diagoo1/Snappy-Driver-Installer-Modern/releases/tag/v0.23.9"><img src="https://img.shields.io/badge/Download-0.23.9_Beta-008D86?style=for-the-badge" alt="تحميل البيتا"></a> <img src="https://img.shields.io/badge/License-GPL--3.0-075266?style=for-the-badge" alt="GPL 3"></p>
+  <p><a href="https://github.com/Diagoo1/Snappy-Driver-Installer-Modern/releases/tag/v0.23.10"><img src="https://img.shields.io/badge/Download-0.23.10_Beta-008D86?style=for-the-badge" alt="تحميل البيتا"></a> <img src="https://img.shields.io/badge/License-GPL--3.0-075266?style=for-the-badge" alt="GPL 3"></p>
   <p><a href="README.md">English</a> · <a href="#جولة-بالصور">الصور</a> · <a href="#ابدأ-الاستخدام">ابدأ الاستخدام</a> · <a href="https://github.com/Diagoo1/Snappy-Driver-Installer-Modern/issues/new?template=bug_report.yml">الإبلاغ عن مشكلة</a></p>
 </div>
 
@@ -15,7 +15,7 @@
 
 الواجهة والخطوط والمحرك داخل ملف تنفيذي واحد. تظل الحزم والفهارس في مجلدات منفصلة، فتستخدم مكتبتك الأوفلاين الموجودة دون تضخيم البرنامج بحزم التعريفات.
 
-> **بيتا عامة · 0.23.9** — إصدار موحّد يجمع تعديلات الواجهة وربط المحرك المتراكمة. اختبار الأجهزة وإصدارات Windows مستمر. هذا مشروع مجتمعي مستقل، مع حفظ حقوق المحرك الأصلي ومساهميه.
+> **بيتا عامة · 0.23.10** — إصدار موحّد يجمع تعديلات الواجهة وربط المحرك المتراكمة. اختبار الأجهزة وإصدارات Windows مستمر. هذا مشروع مجتمعي مستقل، مع حفظ حقوق المحرك الأصلي ومساهميه.
 
 ## المزايا بنظرة واحدة
 
@@ -67,7 +67,7 @@
 
 ## ابدأ الاستخدام
 
-1. حمّل **ملف EXE** أو **الحزمة المحمولة ZIP** من [0.23.9 Beta](https://github.com/Diagoo1/Snappy-Driver-Installer-Modern/releases/tag/v0.23.9).
+1. حمّل **ملف EXE** أو **الحزمة المحمولة ZIP** من [0.23.10 Beta](https://github.com/Diagoo1/Snappy-Driver-Installer-Modern/releases/tag/v0.23.10).
 2. ضع البرنامج بجوار المكتبة أو حدّد مجلداتها من الإعدادات:
 
 ```text
@@ -83,11 +83,11 @@ Your driver library/
 
 | التنزيل | المحتوى |
 | --- | --- |
-| [الحزمة المحمولة](https://github.com/Diagoo1/Snappy-Driver-Installer-Modern/releases/download/v0.23.9/SnappyDriverInstaller-Modern-0.23.9-Beta-portable.zip) | ملف تشغيل واحد مع التراخيص ودليل بدء مختصر، دون DLL تشغيل بجواره. |
-| [ملف EXE](https://github.com/Diagoo1/Snappy-Driver-Installer-Modern/releases/download/v0.23.9/SnappyDriverInstaller-TS.exe) | نفس ملف البرنامج التنفيذي. |
-| [السورس](https://github.com/Diagoo1/Snappy-Driver-Installer-Modern/releases/download/v0.23.9/SnappyDriverInstaller-Modern-0.23.9-source.zip) | نسخة المصدر المطابقة للإصدار. |
+| [الحزمة المحمولة](https://github.com/Diagoo1/Snappy-Driver-Installer-Modern/releases/download/v0.23.10/SnappyDriverInstaller-Modern-0.23.10-Beta-portable.zip) | ملف تشغيل واحد مع التراخيص ودليل بدء مختصر، دون DLL تشغيل بجواره. |
+| [ملف EXE](https://github.com/Diagoo1/Snappy-Driver-Installer-Modern/releases/download/v0.23.10/SnappyDriverInstaller-TS.exe) | نفس ملف البرنامج التنفيذي. |
+| [السورس](https://github.com/Diagoo1/Snappy-Driver-Installer-Modern/releases/download/v0.23.10/SnappyDriverInstaller-Modern-0.23.10-source.zip) | نسخة المصدر المطابقة للإصدار. |
 | [الصور](https://github.com/Diagoo1/Snappy-Driver-Installer-Modern/releases/download/v0.23.9/SnappyDriverInstaller-Modern-0.23.9-screenshots.zip) | معرض العربي والإنجليزي بالوضعين. |
-| [بصمات SHA-256](https://github.com/Diagoo1/Snappy-Driver-Installer-Modern/releases/download/v0.23.9/SHA256SUMS.txt) | للتحقق من سلامة التنزيلات المنشورة. |
+| [بصمات SHA-256](https://github.com/Diagoo1/Snappy-Driver-Installer-Modern/releases/download/v0.23.10/SHA256SUMS.txt) | للتحقق من سلامة التنزيلات المنشورة. |
 
 ## التوافق وحالة البيتا
 
@@ -97,7 +97,7 @@ Your driver library/
 | **مكتبات SDI وSDIO** | اكتشاف تلقائي لتنظيم المجلدات. الفهارس المتوافقة SDW 0x204/0x205 تُنسخ لكاش خاص، وغير المدعومة يمكن توليدها من الحزم المحلية. الفحص لا يعدّل فهارس المكتبة الأصلية؛ تنزيل الفهارس المحددة يحدّث مجلد الوجهة صراحةً. |
 | **Windows والمعمارية** | بناء x86 ثابت يستهدف XP إلى 11 مع مساعد تثبيت x64 مدمج. تشغيل ويندوز القديم وأنظمة 32 بت الفعلية يحتاج اختبارًا إضافيًا. لا توجد نسخة ARM64 أصلية. |
 | **عمليات الجهاز** | التثبيت الفعلي وإنشاء نقاط الاستعادة والنسخ الاحتياطي وإعادة التشغيل تحتاج بيئة تجارب. نتائج الفحص للقراءة واختبارات المحاكاة موضّحة منفصلة. |
-| **تحديث البرنامج** | التحديث التلقائي يتابع الإصدارات المستقرة. الإصدار الموحّد الحالي بيتا؛ استخدم تصفّح الإصدارات حتى نشر إصدار مستقر. |
+| **تحديث البرنامج** | نسخة البيتا تجد إصدارات البيتا والمستقرة الأحدث، والنسخة المستقرة تتابع المستقرة فقط. نسخة 0.23.9 المنشورة تفحص المستقر فقط، لذلك تحديثها القادم يدوي. |
 
 اختُبر تنظيم المكتبتين بنفس حزم SDI R2600 المتاحة، وأنتجا نفس عدد الأجهزة والبدائل. هذا لا يثبت تطابق كل فروع الفهارس أو التوافق مع كل أنظمة ويندوز.
 

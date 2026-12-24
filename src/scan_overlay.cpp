@@ -35,7 +35,7 @@ ScanOverlay::ScanOverlay(QWidget *parent)
     m_caption->setFont(small);
     m_caption->setText(QStringLiteral("Snappy Driver Installer  |  UI: Tarek Sadek"));
     m_timer->setInterval(33);
-    connect(m_timer,&QTimer::timeout,this,[this](){++m_frame;update();});
+    connect(m_timer,&QTimer::timeout,this,[this](){++m_frame;update(orbitArea());});
     hide();
 }
 void ScanOverlay::start(const QString &message,bool reducedMotion)
@@ -86,6 +86,12 @@ bool ScanOverlay::eventFilter(QObject *object,QEvent *event)
     if(object==parentWidget() && event->type()==QEvent::Resize)
         setGeometry(parentWidget()->rect());
     return QWidget::eventFilter(object,event);
+}
+QRect ScanOverlay::orbitArea()const
+{
+    // Everything the moving dots can touch: orbit 34 + largest dot 4 + smoothing.
+    // Only this part is painted per frame; the still background is left alone.
+    return QRect(width()/2-41,height()/2-38-41,83,83);
 }
 void ScanOverlay::layoutChildren()
 {

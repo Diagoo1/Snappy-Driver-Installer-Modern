@@ -1,5 +1,7 @@
 @echo off
 setlocal
+rem PowerShell 7 passes its own module path, which breaks Windows PowerShell 5.
+set "PSModulePath="
 set "BUILD_MODE="
 if "%~1"=="" goto menu
 if /i "%~1"=="-Help" goto help

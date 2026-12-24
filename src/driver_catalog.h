@@ -4,6 +4,7 @@
 #include <QObject>
 #include <QVector>
 #include <QStringList>
+#include <QJsonArray>
 #include "device_types.h"
 #include "../native/origin_api.h"
 
@@ -61,6 +62,9 @@ public:
     bool setSelected(int row, bool selected);
     bool chooseCandidate(int row, int candidateIndex);
     void selectAll(bool selected);
+    // The exact package choice, described by its content: engine tokens change with every scan.
+    QJsonArray selectionState() const;
+    int restoreSelection(const QJsonArray &state);
     void selectRows(const QVector<int> &rows,bool selected);
     int sdioVerifiedCount() const;
     int selectedDrivers() const;

@@ -486,7 +486,7 @@ bool DriverWorkspace::matchesFilters(int index) const
     const QString q=m_search->text().trimmed();
     if(!q.isEmpty()){
         const QString text=entry.device.name+QLatin1Char(' ')+entry.device.manufacturer+QLatin1Char(' ')+
-            entry.device.deviceClass+QLatin1Char(' ')+entry.device.hardwareId;
+            entry.device.classKey()+QLatin1Char(' ')+entry.device.hardwareId;
         if(!text.contains(q,Qt::CaseInsensitive))return false;
     }
     if(m_demo && matched)return entry.device.hasProblem?m_matchFilters.at(0)->isChecked():
@@ -527,7 +527,7 @@ void DriverWorkspace::rebuild()
     for (int row:orderedRows) {
         if (!matchesFilters(row)) continue;
         const DriverEntry &d=m_catalog->entryRef(row);
-        const QString category=VectorIcons::deviceCategory(d.device.deviceClass,d.device.name);
+        const QString category=VectorIcons::deviceCategory(d.device.classKey(),d.device.name);
         if(!categories.contains(category)){QTreeWidgetItem *group=new QTreeWidgetItem(m_tree);group->setData(0,Qt::UserRole,-10-categories.size());group->setData(0,Qt::UserRole+1,-2);group->setData(0,Qt::UserRole+13,true);group->setData(0,Qt::UserRole+14,category);group->setFlags(Qt::ItemIsEnabled);group->setSizeHint(0,QSize(0,64));group->setFirstColumnSpanned(true);categories.insert(category,group);}
         QTreeWidgetItem *root=new QTreeWidgetItem(categories.value(category));
         root->setData(0,Qt::UserRole,row);
@@ -542,7 +542,7 @@ void DriverWorkspace::rebuild()
         root->setText(0,rowText);
         root->setToolTip(0,d.device.name+QStringLiteral("\n")+d.device.hardwareId+
                             QStringLiteral("\nDouble-click for details"));
-        const QString iconName=VectorIcons::forDeviceClass(d.device.deviceClass+QStringLiteral(" ")+d.device.name);
+        const QString iconName=VectorIcons::forDeviceClass(d.device.classKey()+QStringLiteral(" ")+d.device.name);
         const QString iconKey=iconName+(d.device.hasProblem?QStringLiteral("-warning"):QStringLiteral("-normal"));
         if(!rowIcons.contains(iconKey))
             rowIcons.insert(iconKey,VectorIcons::icon(iconName,d.device.hasProblem?QColor("#C88935"):QColor("#22A5D9"),32));

@@ -25,6 +25,7 @@
 #include "offline_paths.h"
 #include "appearance.h"
 #include "window_motion.h"
+#include "motion_preference.h"
 #include <QWindowStateChangeEvent>
 #include <QStyle>
 #include "support_report.h"
@@ -84,6 +85,8 @@
 #include <QResizeEvent>
 #include <QFont>
 #include <QTimer>
+#include <QDateTime>
+#include <QJsonArray>
 #include <QUuid>
 #include <QPainter>
 #include <QPainterPath>
@@ -143,10 +146,11 @@ MainWindow::MainWindow(bool demo,QWidget *parent)
     m_arabic=m_languageCode==QStringLiteral("arabic");
     UiLanguage::setLanguage(m_languageCode);
     m_themeMode=ThemePreference::mode(*m_settings);m_dark=ThemePreference::effective(m_themeMode);
-    m_reduceMotion=m_settings->value(QStringLiteral("reduceMotion"),false).toBool();
+    // Until the person chooses, motion follows Windows and stays off over Remote Desktop.
+    m_reduceMotion=m_settings->value(QStringLiteral("reduceMotion"),MotionPreference::systemReduced()).toBool();
     // Restore motion once for this upgrade; keep subsequent accessibility choices.
     if(m_settings->value(QStringLiteral("motionProfile"),0).toInt()<2){
-        m_reduceMotion=false;m_settings->setValue(QStringLiteral("reduceMotion"),false);
+        m_reduceMotion=MotionPreference::systemReduced();m_settings->remove(QStringLiteral("reduceMotion"));
         m_settings->setValue(QStringLiteral("motionProfile"),2);
     }
     qApp->setProperty("reduceMotion",m_reduceMotion);
@@ -487,10 +491,20 @@ void MainWindow::beginInstallation()
                 if(c.token==plan.selections[i].candidateToken && !c.recommended)alternative=true;
             }
     const bool elevated=UiScale::administrator();
+    if(onNetworkShare(QCoreApplication::applicationDirPath()) || onNetworkShare(m_driversPath)){
+        bool network=false;for(const DriverEntry &entry:m_catalog->entries())
+            if(entry.checked && VectorIcons::deviceCategory(entry.device.classKey(),entry.device.name)==QStringLiteral("Network"))network=true;
+        if(network && !projectMessage(this,t("Network driver on a shared folder","تعريف شبكة من مجلد مشترك"),
+            t("The application or its drivers are on a network folder, and a network driver is selected. Installing it can cut the connection and stop the installation. Copy them to this computer first. Continue anyway?",
+              "البرنامج أو التعريفات على مجلد شبكة، وتم تحديد تعريف شبكة. تثبيته قد يقطع الاتصال ويوقف التثبيت. الأفضل نسخها إلى هذا الجهاز أولًا. هل تريد المتابعة رغم ذلك؟"),true,m_arabic))return;
+    }
     if(!confirmDriverInstallation(this,selected,plan.createRestorePoint,alternative,m_drivers->rebootAfter(),elevated,m_arabic,m_catalog->selectedReinstalls()>0))return;
     if(!elevated){
+        m_settings->setValue(QStringLiteral("pendingSelection/items"),QJsonDocument(m_catalog->selectionState()).toJson(QJsonDocument::Compact));
+        m_settings->setValue(QStringLiteral("pendingSelection/savedUtc"),QDateTime::currentDateTimeUtc());
         saveSettings();const QString error=UiScale::restartElevated();
         if(error.isEmpty()){QCoreApplication::quit();return;}
+        m_settings->remove(QStringLiteral("pendingSelection"));m_settings->sync();
         projectMessage(this,t("Administrator access","صلاحيات المسؤول"),t("The administrator restart was cancelled or could not start. Your selection is unchanged. Windows error: %1","تم إلغاء إعادة الفتح كمسؤول أو تعذّر بدؤها. لم يتغير تحديدك. خطأ ويندوز: %1").arg(error),false,m_arabic);return;
     }
     plan.confirmed=true;plan.allowAlternatives=alternative;
@@ -877,7 +891,7 @@ QWidget *MainWindow::createSettings()
     QVBoxLayout *themeButtons=new QVBoxLayout;themeButtons->setSpacing(8);QPushButton *load=translatedButton("Import & preview...","استيراد ومعاينة...","primaryButton",themes),*save=translatedButton("Export theme...","تصدير الثيم...","outlineButton",themes),*reset=translatedButton("Restore default","استعادة الافتراضي","textLinkButton",themes);themeButtons->addWidget(load);themeButtons->addWidget(save);themeButtons->addWidget(reset);themeBox->addLayout(themeButtons);sections->addWidget(themes,0,1);
     connect(load,&QPushButton::clicked,this,&MainWindow::importTheme);connect(save,&QPushButton::clicked,this,&MainWindow::exportTheme);connect(reset,&QPushButton::clicked,this,[this](){Theme::setDocument(QJsonObject());m_settings->remove(QStringLiteral("theme/document"));m_settings->sync();m_themeName->setText(Theme::document().value(QStringLiteral("name")).toString());applyTheme();});
     QWidget *updates=new SurfaceCard(body);updates->setObjectName(QStringLiteral("settingsCard"));updates->setProperty("tone",QStringLiteral("amber"));QVBoxLayout *updateBox=new QVBoxLayout(updates);updateBox->setContentsMargins(24,20,24,20);updateBox->setSpacing(12);
-    updateBox->addWidget(sectionHeading("Application updates","تحديثات البرنامج","refresh",updates));updateBox->addWidget(translatedLabel("Browse Beta releases and release notes on GitHub. The update check follows stable releases.","تصفّح إصدارات البيتا والتغييرات على GitHub. فحص التحديث يتابع الإصدارات المستقرة.","subText",updates));
+    updateBox->addWidget(sectionHeading("Application updates","تحديثات البرنامج","refresh",updates));updateBox->addWidget(translatedLabel("Browse Beta releases and release notes on GitHub. The update check follows Beta and stable releases.","تصفّح إصدارات البيتا والتغييرات على GitHub. فحص التحديث يتابع إصدارات البيتا والمستقرة.","subText",updates));
     QPushButton *releases=translatedButton("Browse releases","تصفّح الإصدارات","primaryButton",updates);releases->setIcon(VectorIcons::icon(QStringLiteral("github"),Qt::white,20));releases->setProperty("projectReleaseLink",true);updateBox->addWidget(releases);connect(releases,&QPushButton::clicked,this,[](){QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/")+AppUpdate::projectRepository()+QStringLiteral("/releases")));});
     QPushButton *checkUpdate=translatedButton("Check application update...","البحث عن تحديث البرنامج...","outlineButton",updates);updateBox->addWidget(checkUpdate);updateBox->addStretch();sections->addWidget(updates,1,1);
     connect(checkUpdate,&QPushButton::clicked,this,[this](){if(m_engine->isBusy() || m_installation->isActive()){projectMessage(this,t("Operation in progress","عملية قيد التنفيذ"),t("Finish the active operation before updating the application.","أكمل العملية الحالية قبل تحديث البرنامج."));return;}AppUpdate::check(this,AppUpdate::projectRepository());});
@@ -939,10 +953,22 @@ void MainWindow::onNativeSnapshot(const sdiomodern::Snapshot &snapshot)
     m_drivers->setStatus((m_engine->previewVersion() || m_engine->previewArchitecture())?t("Compatibility preview · Installation is disabled.","معاينة التوافق · التثبيت معطّل."):(m_lastInstallation.rebootRequired?t("Windows requested a restart. Some installed versions are reported only after reboot.","طلب ويندوز إعادة تشغيل الجهاز؛ بعض الإصدارات المثبّتة لا تظهر إلا بعد إعادة التشغيل."):QString()));m_probeStatus->setText(t("Scan complete. Your driver matches are ready.","اكتمل الفحص. مطابقة التعريفات جاهزة."));
     Q_UNUSED(text);Q_UNUSED(timing);
     m_titleBar->setStatus(QStringLiteral("ORIGIN NATIVE - REAL MATCHES"));refreshLibraryNotice();
+    restorePendingSelection();
     // Show scan results before a separate expensive SetupAPI diagnostics enumeration.
     // In particular, avoid blocking the very first paint of a large offline list.
     QTimer::singleShot(250,this,[this](){if(!m_engine->isBusy())updateDiagnostics();});
     if(m_closeWhenIdle)QTimer::singleShot(0,this,SLOT(close()));
+}
+void MainWindow::restorePendingSelection()
+{
+    // Written only when an installation asked to reopen as administrator; used once.
+    if(m_demo || !m_settings->contains(QStringLiteral("pendingSelection/items")))return;
+    const QJsonArray state=QJsonDocument::fromJson(m_settings->value(QStringLiteral("pendingSelection/items")).toByteArray()).array();
+    const qint64 age=m_settings->value(QStringLiteral("pendingSelection/savedUtc")).toDateTime().secsTo(QDateTime::currentDateTimeUtc());
+    m_settings->remove(QStringLiteral("pendingSelection"));m_settings->sync();
+    if(state.isEmpty() || age<0 || age>1800)return;
+    const int restored=m_catalog->restoreSelection(state);
+    m_drivers->setStatus(t("Selection restored: %1 of %2 drivers. Review it, then start the installation.","تمت استعادة التحديد: %1 من %2 تعريف. راجعه ثم ابدأ التثبيت.").arg(restored).arg(state.size()));
 }
 void MainWindow::onNativeProgress(const sdiomodern::Event &event)
 {
@@ -1009,7 +1035,7 @@ QString MainWindow::firstByClass(const QString &needle) const
     const QVector<DriverEntry> &entries=m_catalog->entries();
     for(int i=0;i<entries.size();++i){
         const DeviceInfo &d=entries.at(i).device;
-        if(d.deviceClass.contains(needle,Qt::CaseInsensitive))return d.name;
+        if(d.classKey().contains(needle,Qt::CaseInsensitive))return d.name;
     }
     return QStringLiteral("—");
 }
@@ -1091,7 +1117,7 @@ void MainWindow::refreshSystemTheme(){if(m_themeMode!=QStringLiteral("system"))r
 
 void MainWindow::updateReduceMotion(bool enabled)
 {
-    m_reduceMotion=enabled;saveSettings();
+    m_reduceMotion=enabled;m_settings->setValue(QStringLiteral("reduceMotion"),enabled);saveSettings();
     qApp->setProperty("reduceMotion",enabled);
     m_sidebar->setAnimations(!enabled);
     m_drivers->setAnimations(!enabled);
@@ -1105,7 +1131,6 @@ void MainWindow::saveSettings()
     m_settings->setValue(QStringLiteral("language"),m_languageCode);
     m_settings->setValue(QStringLiteral("dark"),m_dark);
     m_settings->setValue(QStringLiteral("theme/mode"),m_themeMode);
-    m_settings->setValue(QStringLiteral("reduceMotion"),m_reduceMotion);
     m_settings->sync();
 }
 void MainWindow::applyTheme()

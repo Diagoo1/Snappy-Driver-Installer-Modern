@@ -90,10 +90,13 @@ foreach($group in ($changes.changes | Group-Object file)) {
     }
     [IO.File]::WriteAllBytes($file,$latin.GetBytes($text))
 }
-# Ranking remains byte-for-byte unchanged. The reviewed index-loader patches
-# rebind the cached archive identity to the current local path; parsing is unchanged.
+# The ranking code remains unchanged. Only rows of the five Windows build tables may be
+# added (official SDIO revision 898). The reviewed index-loader patches rebind the cached
+# archive identity to the current local path; parsing is unchanged.
+$tables='(?s)(const (?:int |char \*)nts\w*\[NUM_DECS\]=\s*\{).*?(\n\};)'
 foreach($file in @('source\matcher.cpp')) {
-    if((Get-FileHash -LiteralPath (Join-Path $origin $file)).Hash -ne (Get-FileHash -LiteralPath (Join-Path $patched $file)).Hash) {
+    $code=@($origin,$patched | ForEach-Object {$latin.GetString([IO.File]::ReadAllBytes((Join-Path $_ $file))).Replace("`r`n","`n") -replace $tables,'$1$2'})
+    if($code[0] -cne $code[1]) {
         throw "Unexpected algorithm modification: $file"
     }
 }
@@ -112,6 +115,6 @@ $rev=@'
 #endif
 '@
 Write-Utf8 (Join-Path $patched 'source\svnrev.h') $rev
-$receipt=@{preparedUtc=[DateTime]::UtcNow.ToString('o');originCommit=$lock.origin.commit;originVersion=$lock.origin.version;boost=$lock.boost.version;webpCommit=$lock.webp.commit;patchesApplied=$changes.changes.Count;matcherUnchanged=$true;indexingUnchanged=$false;indexingParserUnchanged=$true;sourceLockSha256=(Get-FileHash -LiteralPath (Join-Path $PSScriptRoot 'source-lock.json')).Hash;patchManifestSha256=(Get-FileHash -LiteralPath (Join-Path $PSScriptRoot 'patches.json')).Hash;windowsTested=$false}
+$receipt=@{preparedUtc=[DateTime]::UtcNow.ToString('o');originCommit=$lock.origin.commit;originVersion=$lock.origin.version;boost=$lock.boost.version;webpCommit=$lock.webp.commit;patchesApplied=$changes.changes.Count;matcherUnchanged=$false;matcherAlgorithmUnchanged=$true;indexingUnchanged=$false;indexingParserUnchanged=$true;sourceLockSha256=(Get-FileHash -LiteralPath (Join-Path $PSScriptRoot 'source-lock.json')).Hash;patchManifestSha256=(Get-FileHash -LiteralPath (Join-Path $PSScriptRoot 'patches.json')).Hash;windowsTested=$false}
 Write-Utf8 (Join-Path $vendor 'SOURCE_RECEIPT.json') ($receipt|ConvertTo-Json -Depth 5)
 Say 'Source prepared. This is not a compiled or Windows-validated application yet.'

@@ -1,16 +1,16 @@
 # Validation scope
 
-Current application version: **0.23.9 Beta**. Hardware/Windows compatibility testing is ongoing. This document separates verified behavior from implementation that still needs hardware/VM testing.
+Current application version: **0.23.10 Beta**. Hardware/Windows compatibility testing is ongoing. This document separates verified behavior from implementation that still needs hardware/VM testing.
 
 | Area | Evidence |
 | --- | --- |
-| Interface, menus, RTL and instances | 356 regression checks at 100% and 150%; English/Arabic and light/dark visual review |
+| Interface, menus, RTL and instances | 368 regression checks at 100% and 150%; English/Arabic and light/dark visual review |
 | Structural/source integration | 82 checks; critical original source fingerprints and reviewed patches |
 | Current native matching | Read-only scan: 216 devices and 567 candidates on the development host |
 | Original engine workflows | Repeated scan, snapshot save/load, target-system preview and extraction of six INF files |
 | Index maintenance | Original rebuild, text export, deliberate damaged-cache recovery and reload |
 | Legacy automation | Read-only script/device-list output, parse-only validation of effectful scripts and installed-ID queries |
-| Transfers | 38 offline checks; 95,000 verified loopback bytes including a second downloader served through sharing |
+| Transfers | 42 offline checks; 95,000 verified loopback bytes including a second downloader served through sharing |
 | Self-update | Public release metadata/download verified against asset size, SHA-256 and PE before any replacement |
 | Binary | Static x86 build; targeted audit found no known post-XP static imports |
 
@@ -70,3 +70,5 @@ The final sidebar marker is paint-only: its short inset rounded pill and rounded
 0.23.8: 353 UI checks at 100%/150% include per-driver monotonic timing from native activity, untimed queued rows, frozen completed times, stopped total clocks on finish/failure and retry resets. Installation header and continuous divider pixels are checked in both themes. Events are synthetic; these timing checks do not install drivers. The total includes restore/preparation and processing; per-driver time excludes waiting. No ETA is fabricated. The four-mode 84-image gallery was refreshed.
 
 0.23.9: 356 UI checks at 100%/150% include translucent shadow gutters surrounding opaque project dialogs, menus, dropdown panels and small options popovers in both palettes. Existing corner alpha, text-menu colors, short-dropdown sizing and parent containment checks remain active. Shadows use six painted rounded layers, without graphics blur effects or additional windows. Application-icon attribution appears in About and both READMEs. The Arabic forum draft uses GitHub-hosted images; no forum post was published.
+
+0.23.10: 368 UI checks at 100% and 150% on a separate hidden desktop, 82 source checks, 42 offline transfer checks and loopback peer transfers with plain and v1+v2 hybrid torrents. The executable completed a read-only scan of 218 devices on Windows 11 25H2, opened and closed the interface without a crash report, and read the official SDIO catalog (220 packages and indexes). The matcher gains only rows of the Windows build tables from official SDIO revision 898; its algorithm is compared with the pinned source during preparation. No package was downloaded from the official source, and no driver installation, restore point, reboot, administrator restart or older Windows version was exercised.

@@ -1,5 +1,6 @@
 #include "driver_catalog.h"
 #include <QMap>
+#include <QJsonObject>
 #include "ui_language.h"
 
 // Presentation only: five equal priority bands over the unfiltered valid Origin order.
@@ -132,6 +133,35 @@ bool DriverCatalog::chooseCandidate(int row, int candidateIndex)
     emit changed();
     return true;
 }
+static QJsonObject selectionRecord(const DriverEntry &entry,int index){
+    const DriverCandidate &c=entry.candidates.at(index);QJsonObject record;
+    record.insert(QStringLiteral("device"),entry.device.instanceId);record.insert(QStringLiteral("package"),c.packageSource);
+    record.insert(QStringLiteral("inf"),c.inf);record.insert(QStringLiteral("section"),c.section);
+    record.insert(QStringLiteral("hardwareId"),c.hardwareId);record.insert(QStringLiteral("version"),c.version);
+    record.insert(QStringLiteral("date"),c.date);return record;
+}
+QJsonArray DriverCatalog::selectionState()const
+{
+    QJsonArray state;if(!m_native)return state;
+    for(const DriverEntry &entry:m_entries)
+        if(entry.checked && !entry.device.instanceId.isEmpty() && entry.chosenCandidate>0 && entry.chosenCandidate<entry.candidates.size())
+            state.append(selectionRecord(entry,entry.chosenCandidate));
+    return state;
+}
+int DriverCatalog::restoreSelection(const QJsonArray &state)
+{
+    if(!m_native || state.isEmpty())return 0;
+    int restored=0;
+    for(int row=0;row<m_entries.size();++row){
+        DriverEntry &entry=m_entries[row];if(entry.device.instanceId.isEmpty() || !canQueue(row))continue;
+        for(int c=1;c<entry.candidates.size();++c){
+            if(!entry.candidates.at(c).valid || !entry.candidates.at(c).local || !state.contains(selectionRecord(entry,c)))continue;
+            entry.chosenCandidate=c;entry.checked=true;++restored;break;
+        }
+    }
+    if(restored)emit changed();
+    return restored;
+}
 void DriverCatalog::selectAll(bool selected)
 {
     QVector<int> rows;
@@ -181,6 +211,7 @@ void DriverCatalog::replaceNative(const sdiomodern::Snapshot& snapshot)
         entry.device.instanceId=QString::fromStdWString(source.instanceId);
         entry.device.manufacturer=QString::fromStdWString(source.manufacturer);
         entry.device.deviceClass=QString::fromStdWString(source.category);
+        entry.device.setupClass=QString::fromStdWString(source.setupClass);
         entry.device.hardwareId=source.hardwareIds.empty()?QString():QString::fromStdWString(source.hardwareIds[0]);
         entry.device.driverVersion=QString::fromStdWString(source.installed.version);
         entry.device.problemCode=source.problemCode;entry.device.hasProblem=source.problemCode!=0;

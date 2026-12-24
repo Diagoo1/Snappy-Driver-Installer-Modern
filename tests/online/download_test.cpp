@@ -39,6 +39,12 @@ int main(int argc,char **argv){QCoreApplication app(argc,argv);
         stop.store(false);transferred=0;paths=download(c,QVector<int>()<<1<<2,drivers,indexes,cache,stop,Sink(),fetch);
         check(read(root.filePath(QStringLiteral("drivers/DP_Test.7z")))==f.data[2],"resumed download publishes exact driver archive data");
         check(transferred<requiredBytes(c,QVector<int>()<<1<<2),"resume reuses verified cached blocks");
+        {Fixture hybrid;hybrid.data[0]=QByteArray(12000,'a');hybrid.pad();const Catalog aligned=parse(hybrid.torrent);
+        check(aligned.files.size()==7 && aligned.files[1].padding && aligned.files[3].padding && aligned.files[1].path==aligned.files[3].path,"repeated padding names in a hybrid torrent are accepted");
+        check(aligned.files[1].kind==Other && aligned.files[2].kind==Index && aligned.files[4].kind==Driver,"padding is never publishable and real files keep their type");
+        const QStringList saved=download(aligned,QVector<int>()<<2<<4,drivers,indexes,cache,stop,Sink(),[&](const QUrl &u,qint64 p,qint64 n,qint64 total){return hybrid.fetch(u,p,n,total);});
+        check(saved.size()==2 && read(saved[0])==hybrid.data[2] && read(saved[1])==hybrid.data[4],"hybrid download verifies padded blocks and publishes exact files");
+        Fixture oversized;oversized.pad();oversized.data[1]=QByteArray(16384,'\0');oversized.rebuild();check(rejects([&](){parse(oversized.torrent);}),"oversized padding rejected");}
         Fixture bad;bad.names[1]="indexes/SDIO/../DP_Test.bin";bad.rebuild();check(rejects([&](){parse(bad.torrent);}),"parent traversal rejected");
         bad=Fixture();bad.names[1]="indexes/SDIO/CON.bin";bad.rebuild();check(rejects([&](){parse(bad.torrent);}),"Windows device names rejected");
         bad=Fixture();bad.names[3]="DRIVERS/dp_test.7Z";bad.rebuild();check(rejects([&](){parse(bad.torrent);}),"case-insensitive duplicate paths rejected");

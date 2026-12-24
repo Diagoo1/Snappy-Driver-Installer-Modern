@@ -60,6 +60,7 @@ private slots:
     void chooseDriversFolder();
     void chooseIndexesFolder();
     void onNativeSnapshot(const sdiomodern::Snapshot &snapshot);
+    void restorePendingSelection();
     void onNativeProgress(const sdiomodern::Event &event);
     void onNativeFinished(const sdiomodern::InstallReport &report);
     void onEngineError(const QString &reason);

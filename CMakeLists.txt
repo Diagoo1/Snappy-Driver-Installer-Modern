@@ -11,7 +11,7 @@ add_executable(SnappyDriverInstaller-TS
   src/portable_library.cpp src/portable_library.h
   src/about_page.cpp src/about_page.h
   src/main.cpp
-  src/app_settings.h
+  src/app_settings.h src/app_version.h src/motion_preference.h src/crash_log.h
   src/online_torrent.cpp
   src/online_packages.cpp src/online_packages.h src/online_dialog.cpp src/online_dialog.h
   src/support_report.cpp src/support_report.h

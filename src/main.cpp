@@ -21,6 +21,8 @@
 #include "appearance.h"
 #include "app_settings.h"
 #include "app_update.h"
+#include "app_version.h"
+#include "crash_log.h"
 #include <QScopedPointer>
 #include <cstring>
 #ifdef Q_OS_WIN
@@ -31,11 +33,12 @@ struct GuiComScope {HRESULT result;GuiComScope():result(CoInitializeEx(0,COINIT_
 
 int main(int argc,char **argv)
 {
+    CrashLog::install();
     for(int i=1;i<argc;++i)if(std::strcmp(argv[i],"--apply-update")==0)return AppUpdate::apply(argc,argv);
     bool report=false,online=false,automation=false;
     for(int i=1;i<argc;++i){
         if(std::strcmp(argv[i],"--version")==0){
-            fprintf(stdout,"Snappy Driver Installer | UI by Tarek Sadek\n");return 0;
+            fprintf(stdout,"Snappy Driver Installer Modern " SDIO_APP_VERSION " | UI by Tarek Sadek\n");return 0;
         }
         if(std::strcmp(argv[i],"--scan-report")==0)report=true;
         if(std::strcmp(argv[i],"--online-report")==0)online=true;
@@ -64,7 +67,7 @@ int main(int argc,char **argv)
 #endif
     // Verifiable release identity: scripts can reject stale executables.
     if(app.arguments().contains(QStringLiteral("--version"))) {
-        fprintf(stdout,"Snappy Driver Installer | UI by Tarek Sadek\n");
+        fprintf(stdout,"Snappy Driver Installer Modern " SDIO_APP_VERSION " | UI by Tarek Sadek\n");
         fflush(stdout);
         return 0;
     }

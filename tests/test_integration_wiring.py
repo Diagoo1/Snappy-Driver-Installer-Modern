@@ -10,6 +10,17 @@ def text(name):
     return (ROOT / name).read_text(encoding='utf-8-sig')
 
 class SourceWiring(unittest.TestCase):
+    def assert_matcher_patch_adds_table_rows_only(self):
+        # Official SDIO revision 898 added Windows builds to the lookup tables. The algorithm stays pinned.
+        row=re.compile(r'^\s*(?:"nt[^"]*",\s*){6}//|^\s*(?:\d+,\s*){5}\d+, //')
+        for patch in json.loads(text('tools/integration/patches.json'))['changes']:
+            if patch['file']!='source/matcher.cpp':continue
+            old,new=patch['old'].split('\n'),patch['new'].split('\n');k=0
+            for line in new:
+                if k<len(old) and line==old[k]:k+=1
+                else:self.assertRegex(line,row)
+            self.assertEqual(k,len(old))
+
     def test_native_target_has_no_ui_fallback(self):
         pro = text('SDIO_Modern_Qt.pro')
         self.assertIn('contains(CONFIG, origin_engine)', pro)
@@ -102,7 +113,7 @@ class SourceWiring(unittest.TestCase):
     def test_patches_do_not_modify_matching_algorithm(self):
         patches=json.loads(text('tools/integration/patches.json'))['changes']
         names={p['file'] for p in patches}
-        self.assertNotIn('source/matcher.cpp',names)
+        self.assert_matcher_patch_adds_table_rows_only()
         self.assertIn('source/indexing.cpp',names)
         self.assertTrue(all(p['old'] and p['old']!=p['new'] and p['count']>=1 for p in patches))
 
@@ -272,7 +283,7 @@ class SourceWiring(unittest.TestCase):
         self.assertIn('-Wl,--whole-archive',b)
         self.assertIn("$profile='matching'",b)
         patches=json.loads(text('tools/integration/patches.json'))['changes']
-        self.assertNotIn('source/matcher.cpp',{p['file'] for p in patches})
+        self.assert_matcher_patch_adds_table_rows_only()
         self.assertIn('source/indexing.cpp',{p['file'] for p in patches})
 
     def test_fix13_byteswap_implementation_is_pinned_and_linked_once(self):
@@ -309,7 +320,7 @@ class SourceWiring(unittest.TestCase):
         build=text('tools/integration/build_native_engine.ps1')
         changes=json.loads(text('tools/integration/patches.json'))['changes']
         modified={c['file'] for c in changes}
-        self.assertNotIn('source/matcher.cpp',modified)
+        self.assert_matcher_patch_adds_table_rows_only()
         self.assertIn('source/indexing.cpp',modified)
         self.assertIn('EXTRACT_ONLY PROG_VARIANT_R',build)
         self.assertIn("if($EnableExperimentalInstall){$profile='install-test'}",build)
@@ -349,7 +360,7 @@ class SourceWiring(unittest.TestCase):
         build=text('tools/integration/build_native_engine.ps1')
         patched=json.loads(text('tools/integration/patches.json'))['changes']
         files={group['file'] for group in patched}
-        self.assertNotIn('source/matcher.cpp',files)
+        self.assert_matcher_patch_adds_table_rows_only()
         self.assertIn('source/indexing.cpp',files)
         self.assertIn("$profile='matching'",build)
         self.assertIn("if($EnableExperimentalInstall){$profile='install-test'}",build)
@@ -388,7 +399,7 @@ class SourceWiring(unittest.TestCase):
         build=text('tools/integration/build_native_engine.ps1')
         patches=json.loads(text('tools/integration/patches.json'))['changes']
         files={v['file'] for v in patches}
-        self.assertNotIn('source/matcher.cpp',files)
+        self.assert_matcher_patch_adds_table_rows_only()
         self.assertIn('source/indexing.cpp',files)
         self.assertIn("$profile='matching'",build)
         self.assertIn("if($EnableExperimentalInstall){$profile='install-test'}",build)
@@ -429,7 +440,7 @@ class SourceWiring(unittest.TestCase):
     def test_fix10_preserves_matching_and_installation_safety(self):
         b=text('tools/integration/build_native_engine.ps1')
         patches=json.loads(text('tools/integration/patches.json'))['changes']
-        self.assertNotIn('source/matcher.cpp',[p['file'] for p in patches])
+        self.assert_matcher_patch_adds_table_rows_only()
         self.assertIn('source/indexing.cpp',[p['file'] for p in patches])
         self.assertIn("$profile='matching'",b)
         self.assertIn("if($EnableExperimentalInstall){$profile='install-test'}",b)
@@ -469,7 +480,7 @@ class SourceWiring(unittest.TestCase):
         self.assertIn(' -Wl,--whole-archive ',b)
         self.assertIn(' -Wl,--no-whole-archive ',b)
         patches=json.loads(text('tools/integration/patches.json'))['changes']
-        self.assertNotIn('source/matcher.cpp',[p['file'] for p in patches])
+        self.assert_matcher_patch_adds_table_rows_only()
         self.assertIn('source/indexing.cpp',[p['file'] for p in patches])
         self.assertIn('No placeholder or fake functions are used',b)
 
@@ -513,7 +524,7 @@ class SourceWiring(unittest.TestCase):
         self.assertIn("$coreLib=Make-Library 'sdio_origin_core'",build)
         self.assertIn(' -Wl,--whole-archive ',build)
         patches=json.loads(text('tools/integration/patches.json'))['changes']
-        self.assertNotIn('source/matcher.cpp',[p['file'] for p in patches])
+        self.assert_matcher_patch_adds_table_rows_only()
         self.assertIn('source/indexing.cpp',[p['file'] for p in patches])
         self.assertNotIn('void Z7_FASTCALL HeapSort(',build)
         self.assertNotIn('CInfo::Load() {',build)
@@ -561,7 +572,7 @@ class SourceWiring(unittest.TestCase):
         self.assertIn('parityTested=$false',build)
         self.assertNotIn('-lsapi',build)
         patches=json.loads(text('tools/integration/patches.json'))['changes']
-        self.assertNotIn('source/matcher.cpp',[p['file'] for p in patches])
+        self.assert_matcher_patch_adds_table_rows_only()
         self.assertIn('source/indexing.cpp',[p['file'] for p in patches])
 
     def test_fix7_idempotent_unit_wrappers_do_not_rebuild_boost_and_webp_every_time(self):
@@ -576,7 +587,7 @@ class SourceWiring(unittest.TestCase):
 
     def test_fix6_keeps_original_matching_and_install_mode_separation(self):
         patches=json.loads(text('tools/integration/patches.json'))['changes']
-        self.assertNotIn('source/matcher.cpp',[p['file'] for p in patches])
+        self.assert_matcher_patch_adds_table_rows_only()
         self.assertIn('source/indexing.cpp',[p['file'] for p in patches])
         build=text('tools/integration/build_native_engine.ps1')
         self.assertIn('if($EnableExperimentalInstall)',build)

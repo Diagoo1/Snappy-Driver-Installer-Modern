@@ -1,4 +1,5 @@
 #include "app_update.h"
+#include "app_version.h"
 #include "appearance.h"
 #include "ui_language.h"
 #include <QCoreApplication>
@@ -37,8 +38,8 @@ static void fail(const char *message){throw std::runtime_error(message);}
 bool validRepository(const QString &value){return QRegularExpression(QStringLiteral("^[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$")).match(value).hasMatch() && !value.contains(QStringLiteral(".."));}
 static QList<int> version(QString input){if(input.startsWith(QLatin1Char('v')))input.remove(0,1);if(!QRegularExpression(QStringLiteral("^[0-9]{1,5}\\.[0-9]{1,5}\\.[0-9]{1,5}$")).match(input).hasMatch())fail("Unsupported release version.");QList<int> result;for(const QString &part:input.split(QLatin1Char('.')))result.append(part.toInt());return result;}
 bool newer(const QString &candidate,const QString &installed){const auto a=version(candidate),b=version(installed);for(int i=0;i<3;++i){if(a[i]!=b[i])return a[i]>b[i];}return false;}
-Release parseRelease(const QJsonObject &data,const QString &repository){
-    if(!validRepository(repository) || data.value(QStringLiteral("draft")).toBool(true) || data.value(QStringLiteral("prerelease")).toBool(true))fail("Only published stable releases are accepted.");
+Release parseRelease(const QJsonObject &data,const QString &repository,bool acceptBeta){
+    if(!validRepository(repository) || data.value(QStringLiteral("draft")).toBool(true) || (!acceptBeta && data.value(QStringLiteral("prerelease")).toBool(true)))fail("Only published stable releases are accepted.");
     Release result;result.version=data.value(QStringLiteral("tag_name")).toString();version(result.version);
     const QString prefix=QStringLiteral("https://github.com/")+repository+QStringLiteral("/releases/");result.page=data.value(QStringLiteral("html_url")).toString();if(!result.page.startsWith(prefix))fail("The release does not belong to the configured repository.");
     for(const auto &value:data.value(QStringLiteral("assets")).toArray()){
@@ -48,6 +49,18 @@ Release parseRelease(const QJsonObject &data,const QString &repository){
         const QUrl url(result.url);if(!result.url.startsWith(prefix+QStringLiteral("download/")) || !url.userInfo().isEmpty() || !url.query().isEmpty() || !url.fragment().isEmpty() || result.size<1024 || result.size>128*1024*1024)fail("Invalid release asset.");
     }
     if(result.url.isEmpty())fail("The release has no portable application executable.");return result;
+}
+Release newestRelease(const QJsonArray &list,const QString &repository,bool acceptBeta){
+    QJsonObject best;QString bestVersion;
+    for(const auto &value:list){
+        const QJsonObject item=value.toObject();
+        if(item.value(QStringLiteral("draft")).toBool(true) || (!acceptBeta && item.value(QStringLiteral("prerelease")).toBool(true)))continue;
+        const QString tag=item.value(QStringLiteral("tag_name")).toString();
+        try{if(!bestVersion.isEmpty() && !newer(tag,bestVersion))continue;version(tag);}catch(const std::exception&){continue;}
+        best=item;bestVersion=tag;
+    }
+    if(best.isEmpty())fail("No release is published yet. Open Browse releases in Settings.");
+    return parseRelease(best,repository,acceptBeta);
 }
 static bool executable(const QString &path){QFile file(path);if(!file.open(QIODevice::ReadOnly) || file.size()<1024)return false;const QByteArray head=file.read(64);if(!head.startsWith("MZ"))return false;const quint32 offset=qFromLittleEndian<quint32>(reinterpret_cast<const uchar*>(head.constData()+60));if(offset>quint64(file.size()-24) || !file.seek(offset))return false;const auto pe=file.read(24);return pe.size()==24 && pe.startsWith(QByteArray("PE\0\0",4)) && qFromLittleEndian<quint16>(reinterpret_cast<const uchar*>(pe.constData()+4))==0x14c;}
 static QByteArray hashFile(const QString &path){QFile file(path);if(!file.open(QIODevice::ReadOnly))fail("Cannot read the update executable.");QCryptographicHash hash(QCryptographicHash::Sha256);if(!hash.addData(&file))fail("Cannot verify the update executable.");return hash.result().toHex();}
@@ -79,7 +92,10 @@ static QByteArray fetch(QUrl,const std::atomic<bool>&,QSaveFile * =0,qint64=0,co
 #endif
 Release latest(const QString &repository,const std::atomic<bool> &stop){
     if(!validRepository(repository))fail("Invalid project repository.");
-    return parseRelease(QJsonDocument::fromJson(fetch(QUrl(QStringLiteral("https://api.github.com/repos/")+repository+QStringLiteral("/releases/latest")),stop)).object(),repository);
+    // GitHub's "latest" address never returns a prerelease, so a Beta reads the list.
+    const QString api=QStringLiteral("https://api.github.com/repos/")+repository+QStringLiteral("/releases");
+    if(SDIO_APP_BETA)return newestRelease(QJsonDocument::fromJson(fetch(QUrl(api+QLatin1String("?per_page=20")),stop)).array(),repository,true);
+    return parseRelease(QJsonDocument::fromJson(fetch(QUrl(api+QStringLiteral("/latest")),stop)).object(),repository);
 }
 void downloadVerified(const Release &release,const QString &path,const std::atomic<bool> &stop){
     QSaveFile file(path);if(!file.open(QIODevice::WriteOnly))fail("Cannot create the staged update file.");
@@ -98,8 +114,8 @@ void check(QWidget *parent,const QString &repository){
     if(repository.trimmed().isEmpty()){projectMessage(parent,text(QStringLiteral("Application update")),UiLanguage::text(QStringLiteral("The update channel will be available after the first public release. You can keep using all current features."),QString::fromUtf8("قناة التحديث هتكون متاحة بعد نشر أول إصدار عام للمشروع. تقدر تستخدم كل إمكانيات النسخة الحالية.")));return;}
     if(!validRepository(repository)){projectMessage(parent,text(QStringLiteral("Application update")),text(QStringLiteral("Enter the project's public GitHub repository as owner/repository.")));return;}
     try{
-        Release release;Worker checking;checking.operation=[&]{release=parseRelease(QJsonDocument::fromJson(fetch(QUrl(QStringLiteral("https://api.github.com/repos/")+repository+QStringLiteral("/releases/latest")),checking.stop)).object(),repository);};if(!wait(parent,checking,text(QStringLiteral("Checking the project's latest stable release..."))))return;
-        if(!newer(release.version,QStringLiteral("0.23.9"))){projectMessage(parent,text(QStringLiteral("Application update")),text(QStringLiteral("You already have the latest stable version.")));return;}
+        Release release;Worker checking;checking.operation=[&]{release=latest(repository,checking.stop);};if(!wait(parent,checking,text(QStringLiteral("Checking for a newer version..."))))return;
+        if(!newer(release.version,QStringLiteral(SDIO_APP_VERSION))){projectMessage(parent,text(QStringLiteral("Application update")),text(QStringLiteral("You already have the latest version.")));return;}
         if(!projectMessage(parent,text(QStringLiteral("Application update")),text(QStringLiteral("Download version %1 from %2? The executable will be checked against GitHub's SHA-256 digest before it can replace the application.")).arg(release.version,repository),true,UiLanguage::isRtl()))return;
         QTemporaryDir temporary(QDir::temp().filePath(QStringLiteral("sdi-update-XXXXXX")));if(!temporary.isValid())fail("Cannot create private update staging.");const QString staged=QDir(temporary.path()).filePath(QStringLiteral("verified-update.exe"));
         Worker downloading;downloading.operation=[&]{QSaveFile file(staged);if(!file.open(QIODevice::WriteOnly))fail("Cannot create the staged update file.");fetch(QUrl(release.url),downloading.stop,&file,release.size,release.sha256);if(!file.commit() || !executable(staged))fail("The verified release is not a supported portable executable.");};if(!wait(parent,downloading,text(QStringLiteral("Downloading and verifying the application update..."))))return;

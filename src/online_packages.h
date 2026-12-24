@@ -11,7 +11,7 @@
 
 namespace OnlinePackages {
 enum Kind { Other, Index, Driver };
-struct File { QString path, targetName; qint64 offset=0,size=0; Kind kind=Other; };
+struct File { QString path, targetName; qint64 offset=0,size=0; Kind kind=Other; bool padding=false; };
 struct TransferSettings { int downloadKiB=0,uploadKiB=64,connections=40,port=0,outgoingMin=0,outgoingMax=0; bool keepSharing=false; };
 struct Catalog { QString name; QByteArray infoHash,hashes,metadata; int pieceLength=0; qint64 total=0; QVector<File> files; QVector<QUrl> seeds; TransferSettings transfer; };
 struct Progress { QString message,diagnostic; qint64 verified=0,total=0,received=0,downloadRate=-1,uploadRate=0; int published=0,peers=0; QMap<int,qint64> fileVerified; };

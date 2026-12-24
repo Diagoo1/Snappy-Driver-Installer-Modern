@@ -10,7 +10,8 @@ struct DeviceInfo
 {
     QString name;
     QString manufacturer;
-    QString deviceClass;
+    QString deviceClass;        // may be translated by Windows
+    QString setupClass;         // never translated; empty when unknown
     QString instanceId;
     QString hardwareId;
     QString driverVersion;
@@ -18,6 +19,7 @@ struct DeviceInfo
     unsigned int problemCode;
 
     DeviceInfo() : hasProblem(false), problemCode(0) {}
+    QString classKey() const { return setupClass.isEmpty() ? deviceClass : deviceClass + QLatin1Char(' ') + setupClass; }
 };
 
 Q_DECLARE_METATYPE(DeviceInfo)

@@ -55,7 +55,7 @@ QString VectorIcons::deviceCategory(const QString &deviceClass,const QString &na
     if(c.contains(QStringLiteral("media")) || c.contains(QStringLiteral("audio")) || n.contains(QStringLiteral("audio")) || n.contains(QStringLiteral("sound")))return QStringLiteral("Audio");
     if(c.contains(QStringLiteral("net")) || n.contains(QStringLiteral("ethernet")) || n.contains(QStringLiteral("wi-fi")) || n.contains(QStringLiteral("wireless")))return QStringLiteral("Network");
     if(c.contains(QStringLiteral("bluetooth")))return QStringLiteral("Bluetooth");
-    if(c.contains(QStringLiteral("scsi")) || c.contains(QStringLiteral("disk")) || c.contains(QStringLiteral("storage")))return QStringLiteral("Storage");
+    if(c.contains(QStringLiteral("scsi")) || c.contains(QStringLiteral("disk")) || c.contains(QStringLiteral("hdc")) || c.contains(QStringLiteral("storage")))return QStringLiteral("Storage");
     if(c.contains(QStringLiteral("camera")) || c.contains(QStringLiteral("image")) || c.contains(QStringLiteral("biometric")))return QStringLiteral("Cameras and biometrics");
     if(c.contains(QStringLiteral("usb")))return QStringLiteral("USB");
     if(c.contains(QStringLiteral("hid")) || c.contains(QStringLiteral("keyboard")) || c.contains(QStringLiteral("mouse")))return QStringLiteral("Input devices");
@@ -69,7 +69,7 @@ QString VectorIcons::forDeviceClass(const QString &original)
     if (d.contains(QStringLiteral("net")) || d.contains(QStringLiteral("wifi"))) return QStringLiteral("network");
     if (d.contains(QStringLiteral("media")) || d.contains(QStringLiteral("audio")) || d.contains(QStringLiteral("sound"))) return QStringLiteral("audio");
     if (d.contains(QStringLiteral("display")) || d.contains(QStringLiteral("monitor")) || d.contains(QStringLiteral("graphics"))) return QStringLiteral("monitor");
-    if (d.contains(QStringLiteral("disk")) || d.contains(QStringLiteral("storage")) || d.contains(QStringLiteral("hdd")) || d.contains(QStringLiteral("scsi"))) return QStringLiteral("storage");
+    if (d.contains(QStringLiteral("disk")) || d.contains(QStringLiteral("storage")) || d.contains(QStringLiteral("hdd")) || d.contains(QStringLiteral("hdc")) || d.contains(QStringLiteral("scsi"))) return QStringLiteral("storage");
     if (d.contains(QStringLiteral("usb"))) return QStringLiteral("usb");
     if (d.contains(QStringLiteral("bluetooth"))) return QStringLiteral("bluetooth");
     if (d.contains(QStringLiteral("keyboard")) || d.contains(QStringLiteral("input"))) return QStringLiteral("keyboard");

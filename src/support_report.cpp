@@ -1,4 +1,5 @@
 #include "support_report.h"
+#include "app_version.h"
 #include <QJsonArray>
 #include <QDateTime>
 #include <QSysInfo>
@@ -14,10 +15,10 @@
 #include <QTextOption>
 
 QString BugReport::environment(const QString &windows,const QString &architecture,const QString &language,bool dark){
-    const QString pattern=UiLanguage::text(QStringLiteral("Version: 0.23.9 (Beta)\nWindows: %1\nArchitecture: %2\nLanguage: %3\nTheme: %4"),QString::fromUtf8("الإصدار: 0.23.9 (بيتا)\nويندوز: %1\nالمعمارية: %2\nاللغة: %3\nالمظهر: %4"));
+    const QString pattern=UiLanguage::text(QStringLiteral("Version: %5 (Beta)\nWindows: %1\nArchitecture: %2\nLanguage: %3\nTheme: %4"),QString::fromUtf8("الإصدار: %5 (بيتا)\nويندوز: %1\nالمعمارية: %2\nاللغة: %3\nالمظهر: %4"));
     auto isolate=[](const QString &value){return QChar(0x202a)+value+QChar(0x202c);};
     const bool ar=UiLanguage::isRtl();const QString languageName=ar && language==QStringLiteral("arabic")?QString::fromUtf8("العربية"):language;
-    return pattern.arg(ar?isolate(windows):windows,ar?isolate(architecture):architecture,languageName, dark?UiLanguage::text(QStringLiteral("Dark"),QString::fromUtf8("داكن")):UiLanguage::text(QStringLiteral("Light"),QString::fromUtf8("فاتح")));
+    return pattern.arg(ar?isolate(windows):windows,ar?isolate(architecture):architecture,languageName, dark?UiLanguage::text(QStringLiteral("Dark"),QString::fromUtf8("داكن")):UiLanguage::text(QStringLiteral("Light"),QString::fromUtf8("فاتح"))).arg(QStringLiteral(SDIO_APP_VERSION));
 }
 QUrl BugReport::issueUrl(const QString &environment){
     QUrl url(QStringLiteral("https://github.com/Diagoo1/Snappy-Driver-Installer-Modern/issues/new"));
@@ -42,7 +43,7 @@ void BugReport::show(QWidget *parent){
     QObject::connect(open,&QPushButton::clicked,&dialog,[&](){if(QDesktopServices::openUrl(issueUrl(details)))dialog.accept();else projectMessage(&dialog,t("Cannot open link","تعذّر فتح الرابط"),t("Open the project's Issues page in your browser to report the problem.","افتح صفحة Issues في مستودع المشروع من متصفحك للإبلاغ عن المشكلة."),false,ar);});dialog.exec();
 }
 QJsonObject supportReport(const DriverCatalog &catalog,const sdiomodern::InstallReport &installation,const QString &lastError){
-    QJsonObject root;root.insert(QStringLiteral("schema"),1);root.insert(QStringLiteral("uiVersion"),QStringLiteral("0.23.9"));
+    QJsonObject root;root.insert(QStringLiteral("schema"),1);root.insert(QStringLiteral("uiVersion"),QStringLiteral(SDIO_APP_VERSION));
     root.insert(QStringLiteral("ignoredHardwareIds"),QJsonArray::fromStringList(catalog.ignoredHardwareIds()));
     root.insert(QStringLiteral("createdUtc"),QDateTime::currentDateTimeUtc().toString(Qt::ISODate));
     root.insert(QStringLiteral("windows"),QSysInfo::prettyProductName());root.insert(QStringLiteral("architecture"),QSysInfo::currentCpuArchitecture());

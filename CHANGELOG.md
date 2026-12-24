@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.23.10 Beta
+
+- Offer newer Beta releases to Beta builds; the previous check looked at stable releases only and could never find one.
+- Report the application version from `--version`, bug reports and the updater through one shared constant.
+- Repaint only the moving dots on the scan screen instead of the whole window on every frame.
+- Until the user chooses, follow the Windows animation setting and keep motion off over Remote Desktop.
+- Restore the exact driver selection after the application reopens as administrator; installation still needs confirmation.
+- Fix source builds from a fresh clone: the bundled Cairo license fingerprint matched Windows line endings only.
+- Write a local crash report and minidump to `logs` when the application stops unexpectedly; nothing is uploaded.
+- Closing the application now stops a running driver backup instead of waiting for Windows without a limit.
+- Accept the official SDIO driver catalog again: it is now a v1+v2 hybrid torrent with repeated padding names, which 0.23.9 rejects.
+- Recognize Windows 11 26H2 (build 26300) and five other builds, from the official SDIO 2.0.10 tables; the matching algorithm is unchanged.
+- Group devices by the untranslated Windows class, so categories and icons also work on Arabic and other translated Windows.
+- Warn before installing a network driver while the application or its driver packs are on a network folder.
+- Let `BUILD.cmd` run from PowerShell 7.
+
 ## 0.23.9 Beta
 
 - Add subtle alpha shadows around project messages, dialogs, menus, dropdowns and options popovers, with reserved transparent gutters and no live blur effect.
