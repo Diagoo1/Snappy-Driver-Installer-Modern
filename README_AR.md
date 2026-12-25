@@ -1,147 +1,107 @@
-<div align="center" dir="rtl">
-  <img src="assets/tarek-sadek-logo.png" width="100" alt="مدير تعريفات الأجهزة">
-  <h1>مدير تعريفات الأجهزة — الواجهة الحديثة</h1>
-  <p><strong>مكتبة تعريفاتك، ومحرك المطابقة الأصلي، وتجربة Windows حديثة.</strong></p>
-  <p>فحص ومقارنة وإدارة التعريفات من برنامج محمول واحد.<br>من تطوير <strong>طارق صادق · Diagoo1</strong></p>
-  <p><a href="https://github.com/Diagoo1/Snappy-Driver-Installer-Modern/releases/tag/v0.23.14"><img src="https://img.shields.io/badge/Download-0.23.14_Beta-008D86?style=for-the-badge" alt="تحميل البيتا"></a> <img src="https://img.shields.io/badge/License-GPL--3.0-075266?style=for-the-badge" alt="GPL 3"></p>
-  <p><a href="README.md">English</a> · <a href="https://diagoo1.github.io/Snappy-Driver-Installer-Modern/?lang=ar">الموقع</a> · <a href="#جولة-بالصور">الصور</a> · <a href="#ابدأ-الاستخدام">ابدأ الاستخدام</a> · <a href="https://github.com/Diagoo1/Snappy-Driver-Installer-Modern/issues/new?template=bug_report.yml">الإبلاغ عن مشكلة</a></p>
+<div align="center">
+
+<img src="docs/images/banner.png" alt="Snappy Driver Installer Modern" width="460">
+
+# Snappy Driver Installer Modern · مدير تعريفات الأجهزة
+
+**محرك سنابي في برنامج أهدى.**
+بيفحص جهازك بمحرك المطابقة بتاع SDIO، ويقارن تعريفاتك بالمكتبة، ويثبّت اللي تختاره بس.
+
+**[قبل وبعد: الموقع ←](https://diagoo1.github.io/Snappy-Driver-Installer-Modern/?lang=ar)**
+
+<p><a href="README.md"><img src="https://raw.githubusercontent.com/Diagoo1/Snappy-Driver-Installer-Modern/badges/lang-en-off.png" alt="English" height="32"></a><a href="README_AR.md"><img src="https://raw.githubusercontent.com/Diagoo1/Snappy-Driver-Installer-Modern/badges/lang-ar-on.png" alt="العربية" height="32"></a></p>
+
+<p>
+  <a href="https://github.com/Diagoo1/Snappy-Driver-Installer-Modern/releases/download/v0.23.14/SnappyDriverInstaller.exe"><img src="https://raw.githubusercontent.com/Diagoo1/Snappy-Driver-Installer-Modern/badges/get-setup-ar.png" alt="تحميل البرنامج" height="58"></a>
+  <a href="https://diagoo1.github.io/Snappy-Driver-Installer-Modern/?lang=ar"><img src="https://raw.githubusercontent.com/Diagoo1/Snappy-Driver-Installer-Modern/badges/website-ar.png" alt="الموقع" height="58"></a>
+</p>
+<p>
+  <img src="https://raw.githubusercontent.com/Diagoo1/Snappy-Driver-Installer-Modern/badges/windows-ar.png" alt="Windows XP – 11" height="32">
+  <a href="https://github.com/Diagoo1/Snappy-Driver-Installer-Modern/releases/tag/v0.23.14"><img src="https://raw.githubusercontent.com/Diagoo1/Snappy-Driver-Installer-Modern/badges/release-ar.png" alt="آخر إصدار" height="32"></a>
+  <a href="https://github.com/Diagoo1/Snappy-Driver-Installer-Modern/releases"><img src="https://raw.githubusercontent.com/Diagoo1/Snappy-Driver-Installer-Modern/badges/downloads-ar.png" alt="التحميلات" height="32"></a>
+  <br>
+  <img src="https://raw.githubusercontent.com/Diagoo1/Snappy-Driver-Installer-Modern/badges/languages-ar.png" alt="40 لغة" height="32">
+  <a href="LICENSE-GPL-3.0.txt"><img src="https://raw.githubusercontent.com/Diagoo1/Snappy-Driver-Installer-Modern/badges/license-ar.png" alt="GPL-3.0" height="32"></a>
+</p>
+
+</div>
+
+<p align="center"><img src="docs/images/hero-ar.jpg" alt="Snappy Driver Installer Modern" width="900"></p>
+
+<div dir="rtl">
+
+> **نسخة بيتا عامة، الإصدار 0.23.14.** برنامج مستقل وليس سنابي الرسمي. التثبيت الفعلي للتعريفات ونسخ ويندوز الأقدم لسه محتاجين تجارب: [اللي اتجرب](docs/VALIDATION.md).
+
+## المميزات
+
+| | |
+|---|---|
+| 🧩 **التعريفات** | الأجهزة حسب نوعها، ومعاها إصدارك وحالته. افتح الجهاز وقارن الإصدارات اللي في مكتبتك. |
+| 🎯 **الترشيحات** | قائمة قصيرة بأفضل اختيارات المحرك، أو كل المطابقات بالفلاتر اللي تحبها. |
+| ✅ **مراجعة الأول** | مفيش حاجة بتتثبت قبل ما تشوف القائمة وتأكدها. |
+| ↩️ **رجوع** | يقدر يطلب نقطة استعادة من ويندوز، ويحفظ نسخة متأكد منها من كل تعريف بيبدّله (فيستا وأحدث). |
+| 📦 **مكتبتك القديمة** | بيتعرف على مجلدات SDI وSDIO لوحده، والفحص ما بيغيّرش فهارسها. |
+| 🌐 **التنزيل** | بيقارن الحزم اللي على النت باللي عندك، مع السرعة والوقت المتبقي والإيقاف والاستكمال. |
+| 🩺 **تشخيص الجهاز** | المعالج والذاكرة واللوحة الأم والبايوس والأجهزة في كروت. واحفظ تقرير. |
+| 🧰 **الأدوات** | نسخ التعريفات واستخراجها، وإصلاح الفهارس، ومكتبة USB محمولة، وأدوات ويندوز. |
+| 🎨 **شكلك** | مودرن كلر أو فاتح أو داكن أو تلقائي، بأي لون أو تدرّج. |
+| 🌍 **أربعين لغة** | العربية من اليمين للشمال والإنجليزية كاملين، وباقي اللغات لسه فيها كلام بالإنجليزي. |
+| 🔄 **التحديث** | بيلاقي الإصدار الجديد من هنا وينزّله لما توافق. |
+
+## التشغيل
+
+1. نزّل **[SnappyDriverInstaller.exe](https://github.com/Diagoo1/Snappy-Driver-Installer-Modern/releases/download/v0.23.14/SnappyDriverInstaller.exe)**. ملف واحد، من غير تثبيت ولا ملفات DLL.
+2. حطه جنب مكتبة التعريفات بتاعتك، جنب مجلدات `drivers` و`indexes`، أو اختار المجلدات من البرنامج.
+3. افتحه وافحص وراجع قبل ما تأكد. معندكش مكتبة؟ نزّل الحزم اللي محتاجها من صفحة **حزم التعريفات**.
+
+| محتاج | |
+|---|---|
+| **ويندوز** | متجهز من XP لحد 11، ‏32 و64 بت. اتجرب على ويندوز 11 بس لحد دلوقتي |
+| **مكتبة** | مكتبة SDI أو SDIO، أو اتصال بالإنترنت. التعريفات مش جوه الملف |
+
+> **ممكن ويندوز يقول "Windows protected your PC"** لأن الملف مش موقّع بشهادة مدفوعة. اتأكد إنك نزّلته من هنا، وقارن SHA-256 باللي في [صفحة الإصدار](https://github.com/Diagoo1/Snappy-Driver-Installer-Modern/releases/tag/v0.23.14).
+
+## نظرة من جوه
+
+| | |
+|---|---|
+| <img src="docs/screenshots/ar-dark/01-drivers.png" alt="التعريفات" width="100%"> | <img src="docs/screenshots/ar-dark/02-driver-versions.png" alt="الإصدارات" width="100%"> |
+| **التعريفات**: حسب النوع، وحالة كل جهاز | **الإصدارات**: اختيارات الجهاز الواحد |
+| <img src="docs/screenshots/ar-light/03-diagnostics.png" alt="تشخيص الجهاز" width="100%"> | <img src="docs/screenshots/ar-light/06-settings-appearance.png" alt="المظهر" width="100%"> |
+| **تشخيص الجهاز** | **المظهر** |
+
+الصور ببيانات توضيحية. **[كل الصور ←](docs/GALLERY.md)**
+
+## مهم تعرفه
+
+- **المطابقة** بيعملها محرك Snappy Driver Installer Origin، وهو مدمج جوه البرنامج. النجوم معناها أولوية المطابقة، مش الجودة ولا الأمان.
+- **لو طلبت نقطة استعادة وويندوز ما قدرش يعملها،** التثبيت بيقف ويعرض السبب الحقيقي.
+- **إعادة تثبيت نفس الإصدار** محتاجة حزمة التعريف نفسها. اللي متثبت في ويندوز لوحده مش كفاية.
+- **مش موجود:** نسخة ARM64 أصلية.
+- **بياناتك على جهازك.** الإعدادات في سجل ويندوز، ومفيش حاجة عن جهازك بتترفع لوحدها.
+- **حزم التعريفات اللي بتنزّلها بتتشارك** مع مستخدمين تانيين بالتورنت بسرعة محدودة، وتقدر تقفل ده من مركز التنزيل.
+
+## كمان
+
+[الدليل](docs/GUIDE_AR.md) · [التنزيل والتحديثات](docs/UPDATE_CENTER.md) · [الأوامر والسكربتات القديمة](docs/LEGACY_COMPATIBILITY_AR.md) · [البناء من السورس](docs/BUILDING.md) · [اللي اتجرب](docs/VALIDATION.md) · [سجل التغييرات](CHANGELOG.md) · [بلّغ عن مشكلة](https://github.com/Diagoo1/Snappy-Driver-Installer-Modern/issues/new?template=bug_report.yml)
+
+## الدعم
+
+لو البرنامج فادك، ⭐ على GitHub أو فنجان قهوة بيساعده يكمل.
+
+<p align="center">
+  <a href="https://paypal.me/Diagoo1"><img src="https://raw.githubusercontent.com/Diagoo1/Snappy-Driver-Installer-Modern/badges/paypal-ar.png" alt="PayPal" height="58"></a>
+  <a href="https://ko-fi.com/diagoo1"><img src="https://raw.githubusercontent.com/Diagoo1/Snappy-Driver-Installer-Modern/badges/kofi-ar.png" alt="Ko-fi" height="58"></a>
+</p>
+
+## الحقوق
+
+- الواجهة والربط والأيقونة: **طارق صادق · Diagoo1** · [تواصل](mailto:tarek.sadek44@gmail.com)
+- محرك المطابقة والتثبيت: [Snappy Driver Installer Origin](https://www.glenn.delahoy.com/snappy-driver-installer-origin/) من Glenn Delahoy والمساهمين، ومبني على سنابي الأصلي. حقوقهم محفوظة، والمشروع ده مش تابع ليهم.
+- الخط: [Sidra Pro](https://github.com/Orvana-Hotels/sidra-pro) (SIL OFL 1.1)
+- الرخصة: [GPL-3.0](LICENSE-GPL-3.0.txt)، والأجزاء الخارجية برخصها: [التفاصيل](docs/licenses)
+
 </div>
 
 ---
-
-## فكرة المشروع
-
-**Snappy Driver Installer Modern** يعيد تقديم تجربة إدارة تعريفات Windows بواجهة أصلية حديثة: تصنيفات واضحة للأجهزة، ومقارنة الإصدارات، واختيار صريح لما سيتم تثبيته، ونتائج سهلة القراءة. يدمج محرك **SDIO Origin** بإصدار محدد، ويتعرّف على تنظيم مكتبات **SDI وSDIO** المحلية.
-
-الواجهة والخطوط والمحرك داخل ملف تنفيذي واحد. تظل الحزم والفهارس في مجلدات منفصلة، فتستخدم مكتبتك الأوفلاين الموجودة دون تضخيم البرنامج بحزم التعريفات.
-
-> **بيتا عامة · 0.23.14** — إصدار موحّد يجمع تعديلات الواجهة وربط المحرك المتراكمة. اختبار الأجهزة وإصدارات Windows مستمر. هذا مشروع مجتمعي مستقل، مع حفظ حقوق المحرك الأصلي ومساهميه.
-
-## المزايا بنظرة واحدة
-
-| | ما الذي يقدّمه؟ |
-| --- | --- |
-| 🖥️ **مساحة التعريفات** | فحص الأجهزة، وتصنيفات قابلة للفتح والغلق، وبحث ومقارنة بين المثبّت والبدائل. |
-| 🎯 **العرض الموصى به** | قائمة مختصرة بالترشيحات المؤهلة المتوفرة محليًا، مع عرض الكل أو تخصيص الفلاتر عند الحاجة. اختياراتك اليدوية تظل ظاهرة. |
-| 🔎 **تفاصيل الإصدار** | الإصدار والتاريخ والمورّد وملف INF ومعرّفات الجهاز واسم حزمة التعريف الفعلية. |
-| 🛠️ **خطوات التثبيت** | مراجعة الخطة ونقطة الاستعادة، ومتابعة نتيجة كل عنصر، وتمييز الترقية عن إعادة التثبيت. |
-| 📦 **مكتبات أوفلاين** | اكتشاف مجلدات SDI/SDIO، واختيار الحزم والفهارس، والاستخراج وصيانة نسخة الفهارس الخاصة بالبرنامج. |
-| 🌐 **تنزيل الحزم** | إشعار بتحديثات مصدر المكتبة، ومقارنة الإصدارات، وتنزيل واستئناف مع السرعة والوقت المتبقي والتقدم المتحقق. |
-| 📊 **التشخيص والأدوات** | معلومات النظام، وتصدير التقارير، وأدوات الصيانة والنسخ الاحتياطي المتاحة للنظام. |
-| 🎨 **التخصيص** | فاتح وداكن، وانتقال سلس للهوفر والتحديد بالقائمة الجانبية، واستيراد وتصدير الثيم، وتكبير مستقل، وخطوط وأيقونات مدمجة. |
-| 🌍 **اللغات** | تغطية كاملة للنصوص المجمّعة بالإنجليزي والعربي مع RTL؛ و40 كتالوجًا مدمجًا، مع رجوع جزئي للإنجليزي في اللغات الأخرى. |
-| ⚙️ **الأتمتة** | خطط JSON ومسار الأوامر والسكربتات القديمة المنفّذ؛ التفاصيل في دليل التوافق. |
-
-## جولة بالصور
-
-<table>
-<tr><th>العربية · فاتح</th><th>English · Dark</th></tr>
-<tr><td><a href="docs/screenshots/ar-light/01-drivers.png"><img src="docs/screenshots/ar-light/01-drivers.png" alt="قائمة التعريفات بالعربي" width="560"></a></td><td><a href="docs/screenshots/en-dark/01-drivers.png"><img src="docs/screenshots/en-dark/01-drivers.png" alt="واجهة التعريفات بالإنجليزي والوضع الداكن" width="560"></a></td></tr>
-<tr><th>مقارنة التعريفات</th><th>تشخيص الجهاز</th></tr>
-<tr><td><a href="docs/screenshots/ar-dark/09-comparison.png"><img src="docs/screenshots/ar-dark/09-comparison.png" alt="مقارنة إصدارات التعريف" width="560"></a></td><td><a href="docs/screenshots/ar-light/03-diagnostics.png"><img src="docs/screenshots/ar-light/03-diagnostics.png" alt="معلومات النظام والتشخيص" width="560"></a></td></tr>
-</table>
-
-[**افتح معرض الصور الكامل ←**](docs/GALLERY.md) — العربي والإنجليزي، فاتح وداكن، والإعدادات والتنزيل والأدوات وشاشات التثبيت. الصور ببيانات توضيحية؛ صور التثبيت والنتائج محاكاة معلنة، وليست تسجيلًا لتثبيت فعلي.
-
-## تعرّف على صفحات البرنامج
-
-### التعريفات — من الفحص إلى اختيار واضح
-
-- تصفّح كارت الشاشة والشيبست والصوت والشبكة وباقي تصنيفات الأجهزة.
-- استخدم «العرض الموصى به» لقائمة مختصرة، أو أوقفه من «فلاتر المطابقة» لتصفّح كل المطابقات.
-- افتح إصدارات الجهاز، ثم حدّد الإصدار المطلوب. الضغط عليه مرة أخرى يلغي تحديده.
-- افتح التفاصيل للمقارنة ومعرّفات الجهاز وبيانات المحرك. النجوم لأولوية المطابقة النسبية، وليست تقييم أمان أو جودة.
-- حافظ على موضعك أثناء التحديد؛ تُحفظ حالة التصنيفات المفتوحة والاختيارات عند إعادة بناء القائمة.
-
-### التثبيت — مراجعة ومتابعة ونتيجة
-
-تُفتح صفحة التثبيت بعد مراجعة الاختيارات. تميّز إعادة التثبيت، وتعرض الطابور ونتيجة كل عملية. إذا كانت نقطة الاستعادة مطلوبة، تُطلب قبل التثبيت؛ وفشل Windows في إنشائها يوقف العملية مع توضيح السبب الحقيقي.
-
-**إعادة تثبيت نفس الإصدار:** افتح إصدارات الجهاز وحدّد صف الإصدار المثبّت عندما تتوفر حزمته المحلية المطابقة والمؤهلة. بيانات التعريف المثبّت في ويندوز وحدها ليست حزمة تثبيت؛ أضف أو نزّل حزمة ذلك الإصدار ثم أعد الفحص إذا كانت غير موجودة.
-
-### المكتبة والتشخيص والإعدادات
-
-حدّد أماكن الحزم والفهارس، وتابع التنزيل والمشاركة، وصدّر التقارير المحلية واستخدم أدوات الصيانة المتاحة. معاينة التوافق تُجهّز هدف ويندوز أو معمارية أخرى حتى تضغط «تطبيق»؛ و«استعادة الافتراضي» ترجع لهذا الجهاز وتعيد الفحص. التثبيت معطّل أثناء معاينة هدف آخر.
-
-الإعدادات تضم اللغة وRTL والثيم والحركة وحجم الواجهة وقناة إصدارات المشروع. تُحفظ التفضيلات في سجل Windows دون ملف INI بجوار البرنامج.
-
-## ابدأ الاستخدام
-
-1. حمّل **ملف EXE** أو **الحزمة المحمولة ZIP** من [0.23.14 Beta](https://github.com/Diagoo1/Snappy-Driver-Installer-Modern/releases/tag/v0.23.14).
-2. ضع البرنامج بجوار المكتبة أو حدّد مجلداتها من الإعدادات:
-
-```text
-Your driver library/
-├── SnappyDriverInstaller.exe
-├── drivers/                 ← ملفات حزم التعريفات .7z
-└── indexes/
-    └── SDI/ or SDIO/         ← الفهارس، إن وُجدت
-```
-
-3. افحص الجهاز وراجع الترشيحات. تنزيل البرنامج لا يتضمن حزم تعريفات.
-4. حدّد الإصدارات وراجع «خيارات التثبيت». عند طلب صلاحيات المسؤول، أعد الفتح كمسؤول ثم افحص وأكّد من جديد؛ إعادة الفتح لا تبدأ التثبيت تلقائيًا.
-
-| التنزيل | المحتوى |
-| --- | --- |
-| [الحزمة المحمولة](https://github.com/Diagoo1/Snappy-Driver-Installer-Modern/releases/download/v0.23.14/SnappyDriverInstaller-Modern-0.23.14-Beta-portable.zip) | ملف تشغيل واحد مع التراخيص ودليل بدء مختصر، دون DLL تشغيل بجواره. |
-| [ملف EXE](https://github.com/Diagoo1/Snappy-Driver-Installer-Modern/releases/download/v0.23.14/SnappyDriverInstaller.exe) | نفس ملف البرنامج التنفيذي. |
-| [السورس](https://github.com/Diagoo1/Snappy-Driver-Installer-Modern/releases/download/v0.23.14/SnappyDriverInstaller-Modern-0.23.14-source.zip) | نسخة المصدر المطابقة للإصدار. |
-| [الصور](docs/GALLERY.md) | معرض العربي والإنجليزي بالوضعين. |
-| [بصمات SHA-256](https://github.com/Diagoo1/Snappy-Driver-Installer-Modern/releases/download/v0.23.14/SHA256SUMS.txt) | للتحقق من سلامة التنزيلات المنشورة. |
-
-## التوافق وحالة البيتا
-
-| الجزء | النطاق الحالي |
-| --- | --- |
-| **محرك المطابقة** | SDIO Origin مدمج بإصدار محدد؛ لا يشغّل ملفات SDI/SDIO التنفيذية الخارجية. |
-| **مكتبات SDI وSDIO** | اكتشاف تلقائي لتنظيم المجلدات. الفهارس المتوافقة SDW 0x204/0x205 تُنسخ لكاش خاص، وغير المدعومة يمكن توليدها من الحزم المحلية. الفحص لا يعدّل فهارس المكتبة الأصلية؛ تنزيل الفهارس المحددة يحدّث مجلد الوجهة صراحةً. |
-| **Windows والمعمارية** | بناء x86 ثابت يستهدف XP إلى 11 مع مساعد تثبيت x64 مدمج. تشغيل ويندوز القديم وأنظمة 32 بت الفعلية يحتاج اختبارًا إضافيًا. لا توجد نسخة ARM64 أصلية. |
-| **عمليات الجهاز** | التثبيت الفعلي وإنشاء نقاط الاستعادة والنسخ الاحتياطي وإعادة التشغيل تحتاج بيئة تجارب. نتائج الفحص للقراءة واختبارات المحاكاة موضّحة منفصلة. |
-| **تحديث البرنامج** | نسخة البيتا تجد إصدارات البيتا والمستقرة الأحدث، والنسخة المستقرة تتابع المستقرة فقط. نسخة 0.23.9 المنشورة تفحص المستقر فقط، لذلك تحديثها القادم يدوي. |
-
-اختُبر تنظيم المكتبتين بنفس حزم SDI R2600 المتاحة، وأنتجا نفس عدد الأجهزة والبدائل. هذا لا يثبت تطابق كل فروع الفهارس أو التوافق مع كل أنظمة ويندوز.
-
-[نتائج التحقق](docs/VALIDATION.md) · [مصدر المحرك](docs/ARCHITECTURE.md) · [مقارنة الربط بالأصل](docs/SOURCE_PARITY_AUDIT_AR.md) · [سلوك نقطة الاستعادة](docs/RESTORE_BEHAVIOR.md)
-
-## الإبلاغ والمساهمة
-
-[**افتح بلاغ مشكلة ←**](https://github.com/Diagoo1/Snappy-Driver-Installer-Modern/issues/new?template=bug_report.yml) اذكر نسخة Windows والمعمارية وإصدار البرنامج وخطوات تكرار المشكلة وصورة مفيدة. راجع السجلات قبل نشرها في بلاغ عام. زر الإبلاغ داخل البرنامج يعرض معاينة ويفتح GitHub؛ ولا يرسل البلاغ تلقائيًا.
-
-نتائج تجربة الأجهزة، والبلاغات القابلة للتكرار، ومراجعة الترجمة والمساهمات المحددة مرحّب بها. راجع [دليل الأوامر والسكربتات القديمة](docs/LEGACY_COMPATIBILITY_AR.md) لمعرفة النطاق المنفّذ.
-
-## البناء من المصدر
-
-استخدم قائمة **`BUILD.cmd`** الوحيدة لتجهيز البيئة والبناء والفحص:
-
-```bat
-BUILD.cmd -PrepareStaticQt
-BUILD.cmd -SkipSourceDownload
-BUILD.cmd -MatchingOnly
-BUILD.cmd -RunTests
-BUILD.cmd -Help
-```
-
-[دليل البناء](docs/BUILDING.md) · [سجل التغييرات](CHANGELOG.md) · [تراخيص المكونات](docs/licenses)
-
-ملفات البناء والكاش والتقارير الخاصة والمكتبات المسحوبة غير مرفوعة إلى Git. خط الواجهة Sidra Pro مرفق مع المصدر برخصة SIL OFL 1.1 ويُتحقق من بصمته أثناء تجهيز البناء.
-
----
-
-<div align="center" dir="rtl">
-  <h3>صُنع بكل ❤️ بواسطة طارق صادق</h3>
-  <p>تصميم وتطوير الواجهة · <a href="https://github.com/Diagoo1">Diagoo1</a><br>مطوّر <a href="https://github.com/Diagoo1/Dreams-Software-Collection">مجموعة دريمز للبرامج</a></p>
-  <p><a href="https://ko-fi.com/diagoo1">☕ ادعم المشروع بقهوة</a> · <a href="https://paypal.me/Diagoo1">PayPal</a> · <a href="mailto:tarek.sadek44@gmail.com">تواصل معي</a></p>
-  <p>GPL-3.0 · المطابقة والتثبيت مبنيان على عمل مساهمي SDIO.<br>تصميم الواجهة الحديثة وربطها وتعديلاتها وتصميم الأيقونة الرئيسية: طارق صادق (Diagoo1).<br>حقوق مطوّري SDI/SDIO ومساهمي المحرك والمكونات الخارجية محفوظة. <a href="LICENSE-GPL-3.0.txt">الترخيص</a>.</p>
-</div>
-
-### تحديث الحزم والفهارس
-
-إشعار صفحة التعريفات يفتح مركز التنزيل: الإصدار الجديد والمحلي، والحزم المرتبطة بآخر فحص، والفلاتر، وتقدم كل ملف والسرعة والوقت المتبقي والمصادر. فحص البداية اختياري ويجلب بيانات الكتالوج فقط؛ التنزيل لا يبدأ التثبيت. [دليل مركز التنزيل](docs/UPDATE_CENTER.md).
-
-من **الإعدادات ← تحديثات مكتبة التعريفات** اختَر تلقائي / SDI / SDIO، وحدد الفحص يدويًا أو عند التشغيل أو كل عدد ساعات أو مرات تشغيل أو في تاريخ ووقت محددين. الاختيار يعمل بدون مكتبة سابقة. الجدولة تعمل أثناء فتح البرنامج، وتلحق المواعيد الزمنية الفائتة عند إعادة فتحه.
-
-**يدوي** يخفي شريط التحديث عند إعادة الفتح حتى تفحص مجددًا، و**عدم إظهار إشعارات التحديث مطلقًا** يخفيه بالكامل. زر «افحص الآن» في الإعدادات يفتح مركز التنزيل ويفحص بيانات جديدة.
-
-### المظهر التلقائي
-
-زر الألوان في الشريط العلوي و**الإعدادات ← المظهر** يعرضان نفس الاختيارات: اتباع ويندوز، وفاتح، وداكن، ومودرن كلر بالفاتح أو الداكن. **اتباع ويندوز** هو الافتراضي حتى تختار مظهرًا: ويندوز 10 و11 يتبعان ثيم التطبيقات الحالي، والإصدارات الأقدم تستخدم الفاتح. اختيار أي مظهر آخر يحفظه ويوقف اتباع ويندوز، وللرجوع اختر اتباع ويندوز من نفس القائمة. الفاتح والداكن صفحاتهما محايدة، وباقي المظاهر تحمل لون البرنامج. ومن **اختيار الألوان…** في نفس القائمة تحدد لونًا واحدًا أو تدرّجًا.
+<p align="center"><a href="https://github.com/Diagoo1"><img src="https://raw.githubusercontent.com/Diagoo1/Snappy-Driver-Installer-Modern/badges/signature-ar.png" alt="Tarek Sadek" height="58"></a></p>

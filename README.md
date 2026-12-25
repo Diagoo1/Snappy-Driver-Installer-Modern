@@ -1,151 +1,110 @@
 <div align="center">
-  <img src="assets/tarek-sadek-logo.png" width="100" alt="Snappy Driver Installer Modern">
-  <h1>Snappy Driver Installer Modern</h1>
-  <p><strong>Your driver library. The original matching engine. A modern Windows experience.</strong></p>
-  <p>Scan, compare and manage drivers from one portable application.<br>Created by <strong>Tarek Sadek · Diagoo1</strong></p>
-  <p>
-    <a href="https://github.com/Diagoo1/Snappy-Driver-Installer-Modern/releases/tag/v0.23.14"><img src="https://img.shields.io/badge/Download-0.23.14_Beta-008D86?style=for-the-badge" alt="Download Beta"></a>
-    <img src="https://img.shields.io/badge/License-GPL--3.0-075266?style=for-the-badge" alt="GPL 3">
-    <img src="https://img.shields.io/badge/Desktop-C%2B%2B_%2F_Qt-075266?style=for-the-badge" alt="C++ and Qt">
-  </p>
-  <p><a href="README_AR.md">العربية</a> · <a href="https://diagoo1.github.io/Snappy-Driver-Installer-Modern/?lang=en">Website</a> · <a href="#screenshots">Screenshots</a> · <a href="#get-started">Get started</a> · <a href="https://github.com/Diagoo1/Snappy-Driver-Installer-Modern/issues/new?template=bug_report.yml">Report a bug</a></p>
+
+<img src="docs/images/banner.png" alt="Snappy Driver Installer Modern" width="460">
+
+# Snappy Driver Installer Modern · مدير تعريفات الأجهزة
+
+**The Snappy engine, in a calmer program.**
+It scans your computer with the SDIO matching engine, compares your drivers with your library, and installs only what you choose.
+
+**[Before and after: the website →](https://diagoo1.github.io/Snappy-Driver-Installer-Modern/?lang=en)**
+
+<p><a href="README.md"><img src="https://raw.githubusercontent.com/Diagoo1/Snappy-Driver-Installer-Modern/badges/lang-en-on.png" alt="English" height="32"></a><a href="README_AR.md"><img src="https://raw.githubusercontent.com/Diagoo1/Snappy-Driver-Installer-Modern/badges/lang-ar-off.png" alt="العربية" height="32"></a></p>
+
+<p>
+  <a href="https://github.com/Diagoo1/Snappy-Driver-Installer-Modern/releases/download/v0.23.14/SnappyDriverInstaller.exe"><img src="https://raw.githubusercontent.com/Diagoo1/Snappy-Driver-Installer-Modern/badges/get-setup-en.png" alt="Download the EXE" height="58"></a>
+  <a href="https://diagoo1.github.io/Snappy-Driver-Installer-Modern/?lang=en"><img src="https://raw.githubusercontent.com/Diagoo1/Snappy-Driver-Installer-Modern/badges/website-en.png" alt="Website" height="58"></a>
+</p>
+<p>
+  <img src="https://raw.githubusercontent.com/Diagoo1/Snappy-Driver-Installer-Modern/badges/windows-en.png" alt="Windows XP – 11" height="32">
+  <a href="https://github.com/Diagoo1/Snappy-Driver-Installer-Modern/releases/tag/v0.23.14"><img src="https://raw.githubusercontent.com/Diagoo1/Snappy-Driver-Installer-Modern/badges/release-en.png" alt="Latest release" height="32"></a>
+  <a href="https://github.com/Diagoo1/Snappy-Driver-Installer-Modern/releases"><img src="https://raw.githubusercontent.com/Diagoo1/Snappy-Driver-Installer-Modern/badges/downloads-en.png" alt="Downloads" height="32"></a>
+  <br>
+  <img src="https://raw.githubusercontent.com/Diagoo1/Snappy-Driver-Installer-Modern/badges/languages-en.png" alt="40 languages" height="32">
+  <a href="LICENSE-GPL-3.0.txt"><img src="https://raw.githubusercontent.com/Diagoo1/Snappy-Driver-Installer-Modern/badges/license-en.png" alt="GPL-3.0" height="32"></a>
+</p>
+
 </div>
 
----
+<p align="center"><img src="docs/images/hero-en.jpg" alt="Snappy Driver Installer Modern" width="900"></p>
 
-## Overview
+> **Public Beta, version 0.23.14.** An independent program, not the official Snappy Driver Installer. Real driver installation and older Windows versions still need testing: see [what was tested](docs/VALIDATION.md).
 
-**Snappy Driver Installer Modern** brings the driver workflow into a native, theme-aware Windows interface: organized device categories, clear version comparisons, explicit installation choices and readable results. It embeds a pinned **SDIO Origin** matching engine and works with local **SDI / SDIO library layouts**.
+## What you get
 
-One executable contains the interface, fonts and engine. Your driver packs and indexes stay in separate folders, so an existing offline library can be reused without bundling gigabytes of drivers into the application.
+| | |
+|---|---|
+| 🧩 **Drivers** | Devices grouped by type, with your version and its state. Open a device to compare the versions in your library. |
+| 🎯 **Recommended** | A short list of the engine's best matches, or every match with your own filters. |
+| ✅ **Review first** | Nothing is installed before you see the list and confirm it. |
+| ↩️ **Way back** | Can ask Windows for a restore point, and keeps a checked copy of each driver it replaces (Windows Vista and later). |
+| 📦 **Your old library** | Finds SDI and SDIO folders by itself, and scanning leaves their indexes untouched. |
+| 🌐 **Downloads** | Compares the packages online with yours, with speed, time left, pause and resume. |
+| 🩺 **Diagnostics** | Processor, memory, board, BIOS and devices on cards. Save a report. |
+| 🧰 **Tools** | Driver backup, extraction, index repair, a portable USB library and Windows tools. |
+| 🎨 **Your look** | Modern Color, light, dark or automatic, with any colour or blend. |
+| 🌍 **Forty languages** | English and Arabic (right to left) are complete. The others still show some English. |
+| 🔄 **Updates** | Finds a new release here and downloads it when you agree. |
 
-> **Public Beta · 0.23.14** — This consolidated release contains the accumulated engine integration and interface improvements. Hardware and Windows compatibility testing is ongoing. This is an independent community project, with original engine and contributor credits preserved.
+## Install
 
-## Features at a glance
-
-| | What you can do |
-| --- | --- |
-| 🖥️ **Driver workspace** | Scan devices, browse collapsible categories, search and compare installed/available versions. |
-| 🎯 **Recommended view** | Start with eligible local engine recommendations; switch to all matches or custom filters when needed. Manual selections remain visible. |
-| 🔎 **Version comparison** | Inspect version, date, provider, INF, device identifiers and the actual driver-pack archive. |
-| 🛠️ **Installation workflow** | Review the plan and restore-point preference, keep a verified copy of the current driver (Windows Vista and later), follow each item's result and distinguish updates from reinstalls. |
-| 📦 **Offline libraries** | Detect SDI/SDIO directory layouts, select local packs/indexes, extract packages and maintain the private index cache. |
-| 🌐 **Package downloads** | See source-aware update notices; compare package versions and download/resume with live speed, ETA and verified progress. |
-| 📊 **Diagnostics & tools** | Inspect system information, export reports and use supported maintenance/backup tools. |
-| 🎨 **Personalization** | Light/dark themes, your own application color or blend, sliding sidebar hover/selection, theme import/export, independent interface scaling and embedded vector icons/fonts. |
-| 🌍 **Languages** | Complete collected English/Arabic interface coverage with RTL; 40 embedded catalogs, with partial English fallback in other locales. |
-| ⚙️ **Automation** | JSON plans and the implemented legacy command/script workflow. See the compatibility guide for scope. |
-
-## Screenshots
-
-<table>
-<tr><th>English · Light</th><th>العربية · داكن</th></tr>
-<tr><td><a href="docs/screenshots/en-light/01-drivers.png"><img src="docs/screenshots/en-light/01-drivers.png" alt="Driver workspace in English, light mode" width="560"></a></td><td><a href="docs/screenshots/ar-dark/01-drivers.png"><img src="docs/screenshots/ar-dark/01-drivers.png" alt="Arabic RTL driver workspace in dark mode" width="560"></a></td></tr>
-<tr><th>Driver comparison</th><th>Diagnostics</th></tr>
-<tr><td><a href="docs/screenshots/en-dark/09-comparison.png"><img src="docs/screenshots/en-dark/09-comparison.png" alt="Driver version comparison" width="560"></a></td><td><a href="docs/screenshots/ar-light/03-diagnostics.png"><img src="docs/screenshots/ar-light/03-diagnostics.png" alt="Diagnostics in Arabic" width="560"></a></td></tr>
-</table>
-
-[**Explore the full gallery →**](docs/GALLERY.md) — English/Arabic, light/dark, settings, downloads, tools and installation screens. Captures use sample data; installation/completion images are labeled simulations, not records of a real installation.
-
-## Explore the workspace
-
-### Drivers — from scan to an explicit choice
-
-- Browse graphics, chipset, audio, network and other device categories.
-- Use **Recommended view** for a focused list, or turn it off in **Match filters** to inspect every available match.
-- Expand a device to compare versions. Select the exact version you intend to install; select it again to clear it.
-- Open the details dialog for comparison, hardware identity and engine metadata. Stars express relative matching priority, not a safety or quality score.
-- Keep your place while making selections; selected versions and expanded categories survive list refreshes.
-
-### Installation — review, progress and results
-
-The installation page opens from the reviewed selection. It identifies reinstalls separately, displays the queue and reports each operation's outcome. A required restore point is requested before installation; if Windows cannot create it, installation stops with the actual reason.
-
-**Reinstalling the same version:** expand the device and select its installed-version row when an eligible matching local package exists. Installed Windows metadata alone is not a driver archive. Add/download that version's package and rescan if it is missing.
-
-### Driver-pack updates
-
-A notice on the Drivers page opens the download center. Review new/local versions, packages for the last scan, filters, per-file progress, speed, ETA and peers. The optional startup check downloads metadata only. [Update-center guide](docs/UPDATE_CENTER.md).
-
-### Library, diagnostics and settings
-
-Manage pack/index locations, inspect downloads and sharing, export local reports and use the available maintenance tools. Compatibility preview stages another Windows/architecture target until **Apply**; **Restore default** returns to this computer and rescans. Installation is disabled while previewing another target.
-
-Settings include language/RTL, theme, motion, interface size and the project's release channel. Preferences are stored in Windows Registry, with no adjacent INI file.
-
-## Get started
-
-1. Download the **EXE** or **portable ZIP** from [0.23.14 Beta](https://github.com/Diagoo1/Snappy-Driver-Installer-Modern/releases/tag/v0.23.14).
-2. Place the application beside your library, or select its folders in Settings:
+1. Download **[SnappyDriverInstaller.exe](https://github.com/Diagoo1/Snappy-Driver-Installer-Modern/releases/download/v0.23.14/SnappyDriverInstaller.exe)**. It is one file, with no setup and no extra DLLs.
+2. Put it beside your driver library, or choose the folders in the program:
 
 ```text
-Your driver library/
-├── SnappyDriverInstaller.exe
-├── drivers/                 ← your existing .7z driver packs
-└── indexes/
-    └── SDI/ or SDIO/         ← library indexes, when available
+SnappyDriverInstaller.exe
+drivers/                driver packs (.7z)
+indexes/SDI or SDIO/    the indexes of the library
 ```
 
-3. Scan the computer and review the recommended matches. No driver packs are included in the application download.
-4. Select the versions you need and review **Install options**. If elevation is required, reopen as Administrator, then scan and confirm again. Reopening never starts an installation automatically.
+3. Open it, scan, and review before you confirm. No library yet? Download the packages you need from **Driver packages**.
 
-| Download | Contents |
-| --- | --- |
-| [Portable application](https://github.com/Diagoo1/Snappy-Driver-Installer-Modern/releases/download/v0.23.14/SnappyDriverInstaller-Modern-0.23.14-Beta-portable.zip) | One EXE with the license notices and quick-start text. No adjacent runtime DLLs. |
-| [Standalone EXE](https://github.com/Diagoo1/Snappy-Driver-Installer-Modern/releases/download/v0.23.14/SnappyDriverInstaller.exe) | The same application executable. |
-| [Source code](https://github.com/Diagoo1/Snappy-Driver-Installer-Modern/releases/download/v0.23.14/SnappyDriverInstaller-Modern-0.23.14-source.zip) | The source snapshot for this release. |
-| [Screenshots](docs/GALLERY.md) | The English/Arabic light/dark gallery. |
-| [SHA-256 checksums](https://github.com/Diagoo1/Snappy-Driver-Installer-Modern/releases/download/v0.23.14/SHA256SUMS.txt) | Integrity hashes for the published downloads. |
+| You need | |
+|---|---|
+| **Windows** | Built for XP to 11, 32 and 64-bit. Tested on Windows 11 only so far |
+| **A library** | An SDI or SDIO library, or an internet connection. Drivers are not inside the EXE |
 
-## Compatibility & Beta status
+> **Windows may say "Windows protected your PC"**, because the file is not signed with a paid certificate. Check that you downloaded it from this page and compare its SHA-256 with the one on the [release page](https://github.com/Diagoo1/Snappy-Driver-Installer-Modern/releases/tag/v0.23.14).
 
-| Area | Current scope |
-| --- | --- |
-| **Matching engine** | Embedded, pinned SDIO Origin; external SDI/SDIO executables are not launched. |
-| **SDI / SDIO libraries** | Auto-detected layouts. Compatible SDW 0x204/0x205 indexes are copied into a private cache; unsupported indexes can be regenerated from local archives. Source library indexes remain untouched. |
-| **Windows / architecture** | Static x86 build targeting XP–11, with an embedded x64 installation helper. Older Windows and actual 32-bit hosts still need validation. No native ARM64 build. |
-| **Hardware operations** | Real installs, restore creation, backup and reboot still need controlled hardware/VM testing. Read-only scans and fixture tests are recorded separately. |
-| **Application updates** | A Beta build finds newer Beta and stable releases; a stable build finds stable releases only. Version 0.23.9 as published checks stable releases only, so its next update is a manual download. |
+## A look inside
 
-Both library layouts were tested using the same supplied SDI R2600 pack library and returned equal device/candidate counts. This does not certify every fork's index format or universal Windows compatibility.
+| | |
+|---|---|
+| <img src="docs/screenshots/en-light/01-drivers.png" alt="Drivers" width="100%"> | <img src="docs/screenshots/en-light/02-driver-versions.png" alt="Versions" width="100%"> |
+| **Drivers**: grouped by type, with the state of each one | **Versions**: the choices of one device |
+| <img src="docs/screenshots/en-light/03-diagnostics.png" alt="Diagnostics" width="100%"> | <img src="docs/screenshots/ar-dark/06-settings-appearance.png" alt="Settings" width="100%"> |
+| **Diagnostics** | **Settings**, in Arabic and dark |
 
-[Validation results](docs/VALIDATION.md) · [Engine provenance](docs/ARCHITECTURE.md) · [SDI/SDIO parity audit](docs/SOURCE_PARITY_AUDIT_AR.md) · [Restore behavior](docs/RESTORE_BEHAVIOR.md)
+The pictures use sample data. **[Every screen →](docs/GALLERY.md)**
 
-## Report a problem & contribute
+## Good to know
 
-[**Open a bug report →**](https://github.com/Diagoo1/Snappy-Driver-Installer-Modern/issues/new?template=bug_report.yml) Include your Windows version/architecture, application version, steps to reproduce and a screenshot when useful. Review logs before attaching them to a public issue. The in-app bug report shows a preview and opens GitHub; it does not send an issue automatically.
+- **Matching** is done by the engine of Snappy Driver Installer Origin, built into the program. The stars show matching priority, not quality or safety.
+- **If a restore point was asked for and Windows cannot make it,** the installation stops and shows the real reason.
+- **To reinstall the same version** you need its driver pack. What Windows already installed is not enough.
+- **Not included:** a native ARM64 version.
+- **Your data stays on your computer.** Settings are in the Windows Registry, and nothing about it is uploaded by itself.
+- **Driver packs you download are shared** with other users by torrent, at a limited speed. You can turn that off in the download center.
 
-Hardware test results, reproducible bug reports, translation reviews and small focused pull requests are welcome. For scripts and command support, read the [legacy compatibility guide](docs/LEGACY_COMPATIBILITY_AR.md).
+## More
 
-## Build from source
+[Guide](docs/GUIDE.md) · [Downloads and updates](docs/UPDATE_CENTER.md) · [Old commands and scripts](docs/LEGACY_COMPATIBILITY_AR.md) · [Build from source](docs/BUILDING.md) · [What was tested](docs/VALIDATION.md) · [Changelog](CHANGELOG.md) · [Report a problem](https://github.com/Diagoo1/Snappy-Driver-Installer-Modern/issues/new?template=bug_report.yml)
 
-Use the single **`BUILD.cmd`** menu for setup, builds and checks:
+## Support
 
-```bat
-BUILD.cmd -PrepareStaticQt
-BUILD.cmd -SkipSourceDownload
-BUILD.cmd -MatchingOnly
-BUILD.cmd -RunTests
-BUILD.cmd -Help
-```
+If the program is useful to you, a ⭐ on GitHub or a coffee keeps it going.
 
-[Build instructions](docs/BUILDING.md) · [Changelog](CHANGELOG.md) · [License notices](docs/licenses)
+<p align="center">
+  <a href="https://paypal.me/Diagoo1"><img src="https://raw.githubusercontent.com/Diagoo1/Snappy-Driver-Installer-Modern/badges/paypal-en.png" alt="PayPal" height="58"></a>
+  <a href="https://ko-fi.com/diagoo1"><img src="https://raw.githubusercontent.com/Diagoo1/Snappy-Driver-Installer-Modern/badges/kofi-en.png" alt="Ko-fi" height="58"></a>
+</p>
 
-Build outputs, private reports, caches and vendor checkouts are excluded from Git. The Sidra Pro interface font is included under SIL OFL 1.1 and fingerprint-checked during bootstrap.
+## Credits
+
+- Interface, integration and icon: **Tarek Sadek · Diagoo1** · [Contact](mailto:tarek.sadek44@gmail.com)
+- Matching and installation engine: [Snappy Driver Installer Origin](https://www.glenn.delahoy.com/snappy-driver-installer-origin/) by Glenn Delahoy and its contributors, based on the original Snappy Driver Installer. Their rights are preserved, and this project is not affiliated with them.
+- Font: [Sidra Pro](https://github.com/Orvana-Hotels/sidra-pro) (SIL OFL 1.1)
+- License: [GPL-3.0](LICENSE-GPL-3.0.txt). Other parts keep their own: [notices](docs/licenses)
 
 ---
-
-<div align="center">
-  <h3>Made with ❤️ by Tarek Sadek</h3>
-  <p>Interface design, integration & modifications, and application icon design · <a href="https://github.com/Diagoo1">Tarek Sadek (Diagoo1)</a><br>Creator of <a href="https://github.com/Diagoo1/Dreams-Software-Collection">Dreams Software Collection</a></p>
-  <p><a href="https://ko-fi.com/diagoo1">☕ Support on Ko-fi</a> · <a href="https://paypal.me/Diagoo1">PayPal</a> · <a href="mailto:tarek.sadek44@gmail.com">Contact</a></p>
-  <p>GPL-3.0 · Matching and installation are based on SDIO contributors' work.<br>Original SDI/SDIO authors, engine contributors and third-party component rights are preserved. <a href="LICENSE-GPL-3.0.txt">Read the license</a>.</p>
-</div>
-
-Choose Automatic / SDI / SDIO and Never or a manual, startup, hourly, launch-count or dated metadata check under **Settings → Driver library updates**. This also works without an existing library. The schedule runs while the application is open; overdue time-based checks run after reopening.
-
-**Manual** hides the home update notice after reopening until you check again; **Never** hides it entirely. Settings → Check now opens the Download center and checks fresh metadata.
-
-### Automatic appearance
-
-The palette button in the title bar and **Settings → Appearance** offer the same looks: follow Windows, Light, Dark, and Modern Color in light or dark. **Following Windows** is the default until you choose a look: Windows 10/11 follow the current app theme, while older Windows uses light. Choosing another look saves it and stops following Windows; choose the Windows option again to return. Light and Dark have neutral pages, while the other looks carry the application color. **Choose colors…** in the same menu sets one color or a blend.
+<p align="center"><a href="https://github.com/Diagoo1"><img src="https://raw.githubusercontent.com/Diagoo1/Snappy-Driver-Installer-Modern/badges/signature-en.png" alt="Tarek Sadek" height="58"></a></p>
