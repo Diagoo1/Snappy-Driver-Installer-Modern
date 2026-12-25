@@ -49,13 +49,13 @@ void DriverRowDelegate::paint(QPainter *p,const QStyleOptionViewItem &option,
                              const QModelIndex &index) const
 {
     const bool child=index.sibling(index.row(),0).data(Qt::UserRole+1).toInt()>=0,rtl=option.direction==Qt::RightToLeft;
-    const bool dark=option.palette.color(QPalette::Base).lightness()<130;
+    const bool dark=Theme::isDark(option.widget);
     const int align=Qt::AlignAbsolute|(rtl?Qt::AlignRight:Qt::AlignLeft);
     const int col=index.column();
     const QColor ink=Theme::color("text",dark),muted=Theme::color("muted",dark),link=Theme::color("link",dark);
     auto tint=[](QColor color,int alpha){color.setAlpha(alpha);return color;};
     if(index.data(Qt::UserRole+13).toBool()){
-        p->save();p->setRenderHint(QPainter::Antialiasing);const QRect area=option.rect;p->setFont(rowFont(option,14,true));p->setPen(ink);
+        p->save();p->setRenderHint(QPainter::Antialiasing);const QRect area=option.rect.adjusted(0,CardGap,0,0);p->setFont(rowFont(option,15,true));p->setPen(ink);
         VectorIcons::icon(VectorIcons::forDeviceClass(index.data(Qt::UserRole+14).toString()),link,20).paint(p,QRect(rtl?area.right()-30:area.left()+10,area.center().y()-10,20,20));
         p->drawText(area.adjusted(rtl?16:42,0,rtl?-42:-16,0),align|Qt::AlignVCenter,index.data().toString());p->restore();return;
     }

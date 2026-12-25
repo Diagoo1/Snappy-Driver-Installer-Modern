@@ -4,6 +4,7 @@
 *.sh text eol=lf
 *.png binary
 *.jpg binary
+*.webp binary
 *.ico binary
 *.ttf binary
 *.zip binary

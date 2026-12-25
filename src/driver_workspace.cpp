@@ -50,6 +50,7 @@
 #include <functional>
 #include <algorithm>
 #include "driver_row_delegate.h"
+#include "page_parts.h"
 
 // Paint the entire header once so native section backgrounds cannot leave square corners.
 class DriverHeader : public QHeaderView {
@@ -82,15 +83,21 @@ protected:
     void drawRow(QPainter *p,const QStyleOptionViewItem &option,const QModelIndex &index)const Q_DECL_OVERRIDE {
         const bool hovered=property("hoverRow").toInt()==index.data(Qt::UserRole).toInt() && property("hoverCandidate").toInt()==index.data(Qt::UserRole+1).toInt();
         const bool category=index.data(Qt::UserRole+13).toBool(),dark=Theme::isDark(this);
-        // Paint categories across the branch gutter too, so the chevron and label
-        // share one rounded surface and one hover state in either direction.
-        if(hovered || selectionModel()->isSelected(index)){p->save();p->setRenderHint(QPainter::Antialiasing);p->setPen(Qt::NoPen);p->setBrush(Theme::color("elevated",dark));const int inset=2;p->drawRoundedRect(QRectF(2,option.rect.top()+inset,viewport()->width()-4,option.rect.height()-2*inset),10,10);p->restore();}
+        // Every device type is one card: its title band, then its devices. The room above it shows the page.
+        const QModelIndex next=indexBelow(index);const bool last=!next.isValid() || next.data(Qt::UserRole+13).toBool();
+        const QRectF row=QRectF(0,option.rect.top()+(category?DriverRowDelegate::CardGap:0),viewport()->width(),option.rect.height()-(category?DriverRowDelegate::CardGap:0));
+        const QColor surface=Theme::color("surface",dark),band=Theme::groupHead(dark);
+        p->save();p->setRenderHint(QPainter::Antialiasing);p->setPen(Qt::NoPen);p->setClipRect(row,Qt::IntersectClip);
+        p->setBrush(category?band:surface);p->drawRoundedRect(row.adjusted(0,category?0:-20,0,last?0:20),15,15);
+        if(hovered || (!category && selectionModel()->isSelected(index))){p->setBrush(category?shellui::hoverVeil(dark,1):Theme::mix(surface,Theme::color("elevated",dark),.7));p->drawRoundedRect(row.adjusted(category?0:5,category?0:3,category?0:-5,category?(last?0:20):-3),category?15:10,category?15:10);}
+        if(!category && !index.data(Qt::UserRole+15).toBool()){p->setRenderHint(QPainter::Antialiasing,false);p->setPen(QPen(Theme::color("border",dark),1));p->drawLine(20,option.rect.top(),viewport()->width()-20,option.rect.top());}
+        p->restore();
         QStyleOptionViewItem clean(option);clean.state &= ~(QStyle::State_MouseOver|QStyle::State_Selected|QStyle::State_HasFocus);QTreeWidget::drawRow(p,clean,index);
     }
     void drawBranches(QPainter *p,const QRect &rect,const QModelIndex &index)const Q_DECL_OVERRIDE {
-        const bool dark=palette().color(QPalette::Base).lightness()<130;
+        const bool dark=Theme::isDark(this);const int gap=index.data(Qt::UserRole+13).toBool()?DriverRowDelegate::CardGap/2:0;
         if(index.data(Qt::UserRole+1).toInt()<0 && model()->hasChildren(index)){
-            p->save();p->setRenderHint(QPainter::Antialiasing);p->translate(QPoint(layoutDirection()==Qt::RightToLeft?rect.left()+indentation()/2:rect.right()-indentation()/2,rect.center().y()));const qreal angle=arrowAngle(index.data(Qt::UserRole).toInt(),isExpanded(index)?90:0);p->rotate(layoutDirection()==Qt::RightToLeft?180-angle:angle);
+            p->save();p->setRenderHint(QPainter::Antialiasing);p->translate(QPoint(layoutDirection()==Qt::RightToLeft?rect.left()+indentation()/2:rect.right()-indentation()/2,rect.center().y()+gap));const qreal angle=arrowAngle(index.data(Qt::UserRole).toInt(),isExpanded(index)?90:0);p->rotate(layoutDirection()==Qt::RightToLeft?180-angle:angle);
             VectorIcons::paint(p,QStringLiteral("chevron-right"),QRectF(-8,-8,16,16),Theme::color("muted",dark));p->restore();
         }
     }
@@ -130,7 +137,7 @@ public:explicit ReinstallNotice(QWidget *parent):QWidget(parent),m_body(new QWid
  QWidget *content()const{return m_body;}
  void reveal(bool shown,bool animate=true){if(animate && m_target==shown && (m_motion.state()==QAbstractAnimation::Running || (shown?!isHidden():isHidden())))return;m_target=shown;m_motion.stop();if(!animate || qApp->property("reduceMotion").toBool() || property("reduceMotion").toBool()){setFixedHeight(shown?68:0);m_fade->setOpacity(shown?1:0);setVisible(shown);setProperty("noticeAnimating",false);return;}const qreal from=height()/68.0;if(shown)show();setProperty("noticeAnimating",true);m_motion.setStartValue(from);m_motion.setEndValue(shown?1.0:0.0);m_motion.start();}
 protected:void resizeEvent(QResizeEvent *event) Q_DECL_OVERRIDE {QWidget::resizeEvent(event);m_body->setGeometry(0,0,width(),68);}
- void paintEvent(QPaintEvent*) Q_DECL_OVERRIDE {QPainter p(this);p.setRenderHint(QPainter::Antialiasing);const bool dark=Theme::isDark(this);const QRectF area=QRectF(rect()).adjusted(.5,.5,-.5,-.5);p.setOpacity(qBound(0.0,height()/68.0,1.0));p.setBrush(dark?QColor("#344339"):QColor("#FFF8E9"));p.setPen(QPen(dark?QColor("#87734A"):QColor("#EBD5A9"),1));p.drawRoundedRect(area,13,13);}
+ void paintEvent(QPaintEvent*) Q_DECL_OVERRIDE {QPainter p(this);p.setRenderHint(QPainter::Antialiasing);const bool dark=Theme::isDark(this);const QRectF area=QRectF(rect()).adjusted(.5,.5,-.5,-.5);p.setOpacity(qBound(0.0,height()/68.0,1.0));p.setBrush(dark?QColor("#46402F"):QColor("#FBEFD3"));p.setPen(Qt::NoPen);p.drawRoundedRect(area,13,13);}
 private:QWidget *m_body;QGraphicsOpacityEffect *m_fade;QVariantAnimation m_motion;bool m_target;
 };
 
@@ -159,115 +166,87 @@ DriverWorkspace::DriverWorkspace(DriverCatalog *catalog,QWidget *parent)
   : QWidget(parent),m_catalog(catalog),m_arabic(false),m_dark(false),m_busy(false),m_demo(false),m_rebuilding(false),m_clickRow(-1),m_clickCandidate(-1),m_clickPriorChoice(-1),m_clickPriorChecked(false)
 {
     setObjectName(QStringLiteral("page"));
-    QVBoxLayout *root=new QVBoxLayout(this);
-    root->setContentsMargins(24,18,24,18);
-    root->setSpacing(12);
+    QVBoxLayout *root;QWidget *body=shellui::pageBody(this,&root);
+    root->setContentsMargins(28,0,28,30);root->setSpacing(10);
+    m_page=findChild<QScrollArea*>(QStringLiteral("drpPageScroll"));
 
-    QHBoxLayout *heading=new QHBoxLayout();heading->setSpacing(10);
-    QVBoxLayout *titleBox=new QVBoxLayout();
-    titleBox->setSpacing(3);
+    // The title with the two main actions, on the soft band of the page.
     m_title=label(QStringLiteral("Drivers for this computer"),"pageTitle",this);
     m_subtitle=label(QStringLiteral("Driver matching, alternatives and selection"),"subText",this);
-    m_title->setWordWrap(true);m_subtitle->setWordWrap(true);titleBox->addWidget(m_title);titleBox->addWidget(m_subtitle);
-    heading->addLayout(titleBox,1);
-    m_tools=new CommandToolButton(this);
-    m_tools->setObjectName(QStringLiteral("secondaryTool"));
-    m_tools->setIcon(VectorIcons::icon(QStringLiteral("wrench"),QColor("#10AAA0"),18));
-    m_tools->setIconSize(QSize(18,18));
-    m_tools->setText(QStringLiteral("Tools"));
-    m_tools->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    m_tools->setCursor(Qt::PointingHandCursor);
-    heading->addWidget(m_tools);
-    connect(m_tools,&QToolButton::clicked,this,&DriverWorkspace::utilitiesRequested);
-    root->addLayout(heading);
-
-    // One primary action beside the title: Scan -> Install (N) once drivers are selected.
-    m_scan=new GradientButton(QStringLiteral("Scan this computer"),this);
-    m_scan->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Fixed);
-    heading->addWidget(m_scan);
-    QWidget *bar=new SurfaceCard(this);
-    bar->setObjectName(QStringLiteral("softSurface"));
-    m_controlBar=bar;
-    QHBoxLayout *hero=new QHBoxLayout(bar);
-    hero->setContentsMargins(16,8,16,8);
-
-    QWidget *optionBox=new QWidget(bar);
-    QVBoxLayout *toggleOptions=new QVBoxLayout(optionBox);
-    toggleOptions->setContentsMargins(0,0,0,0);
-    toggleOptions->setSpacing(2);
-    QHBoxLayout *installedLine=new QHBoxLayout(); installedLine->setSpacing(11);
-    m_showInstalled=new ToggleSwitch(optionBox);
-    m_showInstalled->setChecked(true);m_showInstalled->setPosition(1.0);
-    m_installedLabel=new ElidedLabel(QStringLiteral("View installed and alternative drivers"),"subText",optionBox);
-    installedLine->addWidget(m_showInstalled);installedLine->addWidget(m_installedLabel,1);
-    toggleOptions->addLayout(installedLine);
-    QHBoxLayout *moreLine=new QHBoxLayout();moreLine->setSpacing(11);
-    m_showMore=new ToggleSwitch(optionBox);
-    m_moreLabel=new ElidedLabel(QStringLiteral("View additional information"),"subText",optionBox);
-    moreLine->addWidget(m_showMore);moreLine->addWidget(m_moreLabel,1);
-    toggleOptions->addLayout(moreLine);
-    hero->addWidget(optionBox,1);
-
+    QHBoxLayout *heading;QWidget *hero=shellui::pageHero(this,"drivers",m_title,m_subtitle,&heading);
     // Lightweight status belongs to the heading, not another full-width row.
-    m_info=label(QStringLiteral("DEMO — matches are illustrative. No changes to your system."),"demoText",this);
-    m_info->setWordWrap(true);
-    titleBox->addWidget(m_info);
+    m_info=label(QStringLiteral("DEMO — matches are illustrative. No changes to your system."),"demoText",hero);
+    m_info->setWordWrap(true);static_cast<QVBoxLayout*>(heading->itemAt(0)->layout())->addWidget(m_info);
+    m_all=shellui::bandButton(QStringLiteral("Select all"),QStringLiteral("check"),false,hero);
+    m_scan=shellui::bandButton(QStringLiteral("Scan this computer"),QStringLiteral("scan"),true,hero);
+    heading->addWidget(m_all,0,Qt::AlignVCenter);heading->addWidget(m_scan,0,Qt::AlignVCenter);
+
+    // The usual views stand on the band as tabs, the less usual choices open below them.
+    QWidget *band=new QWidget(body);band->setProperty("pageBand",true);QHBoxLayout *choices=new QHBoxLayout(band);choices->setContentsMargins(0,0,0,0);choices->setSpacing(10);
+    m_views=new shellui::ChipRow(band);
+    const char *viewIcons[]={"check","","alert"};const char *viewNames[]={"Recommended","All devices","Device problems"};
+    for(int i=0;i<3;++i){
+        shellui::FilterChip *chip=new shellui::FilterChip(QString::fromLatin1(viewIcons[i]),QString::fromLatin1(viewNames[i]),0,m_views);
+        chip->setProperty("driverView",i);m_viewChips.append(chip);connect(chip,&QAbstractButton::clicked,this,[this,i](){QTimer::singleShot(0,this,[this,i](){showView(i);});});
+    }
+    choices->addWidget(m_views,1);
+    m_viewOptions=new CommandToolButton(band);m_viewOptions->setText(QStringLiteral("View options"));m_viewOptions->setIcon(VectorIcons::icon(QStringLiteral("layers"),QColor("#10AAA0"),18));
+    m_installOptions=new CommandToolButton(band);m_installOptions->setText(QStringLiteral("Install options"));m_installOptions->setIcon(VectorIcons::icon(QStringLiteral("shield"),QColor("#10AAA0"),18));
+    choices->addWidget(m_viewOptions,0,Qt::AlignTop);choices->addWidget(m_installOptions,0,Qt::AlignTop);
+    root->addWidget(band);root->addSpacing(14);
+    SurfaceCard *panel=new SurfaceCard(body);panel->setObjectName(QStringLiteral("viewOptionsPanel"));m_viewPanel=panel;
+    QHBoxLayout *options=new QHBoxLayout(panel);options->setContentsMargins(20,14,16,14);options->setSpacing(12);
+    QVBoxLayout *toggleOptions=new QVBoxLayout;toggleOptions->setSpacing(12);options->addLayout(toggleOptions,1);
+    QHBoxLayout *installedLine=new QHBoxLayout();installedLine->setSpacing(11);
+    m_showInstalled=new ToggleSwitch(panel);m_showInstalled->setChecked(true);m_showInstalled->setPosition(1.0);
+    m_installedLabel=new ElidedLabel(QStringLiteral("View installed and alternative drivers"),"bodyText",panel);
+    installedLine->addWidget(m_showInstalled);installedLine->addWidget(m_installedLabel,1);toggleOptions->addLayout(installedLine);
+    QHBoxLayout *moreLine=new QHBoxLayout();moreLine->setSpacing(11);
+    m_showMore=new ToggleSwitch(panel);m_moreLabel=new ElidedLabel(QStringLiteral("View additional information"),"bodyText",panel);
+    moreLine->addWidget(m_showMore);moreLine->addWidget(m_moreLabel,1);toggleOptions->addLayout(moreLine);
+    m_filters=new CommandToolButton(panel);m_filters->setText(QStringLiteral("Match filters"));m_filters->setIcon(VectorIcons::icon(QStringLiteral("sliders"),QColor("#10AAA0"),18));options->addWidget(m_filters,0,Qt::AlignVCenter);
+    panel->hide();root->addWidget(panel);
+    connect(m_viewOptions,&QToolButton::clicked,this,[this](){
+        Curtain *before=isVisible()?Curtain::over(this,rect()):0;m_viewPanel->setVisible(m_viewPanel->isHidden());if(before)before->reveal(this,0);
+    });
+    // One small tile for each device type; it is filled again whenever the list changes.
+    m_kindPlace=new QVBoxLayout;m_kindPlace->setContentsMargins(0,0,0,0);root->addLayout(m_kindPlace);
+
+    m_packageNotice=new SurfaceCard(this);m_packageNotice->setObjectName(QStringLiteral("packageUpdateNotice"));m_packageNotice->setProperty("tone",QStringLiteral("violet"));QHBoxLayout *packageLine=new QHBoxLayout(m_packageNotice);packageLine->setContentsMargins(16,10,16,12);packageLine->setSpacing(12);
+    QLabel *packageIcon=new QLabel(m_packageNotice);VectorIcons::show(packageIcon,QStringLiteral("download"),QColor("#08A99D"),24);packageLine->addWidget(packageIcon);QVBoxLayout *packageCopy=new QVBoxLayout;packageCopy->setSpacing(3);m_packageTitle=label(QString(),"sectionTitle",m_packageNotice);m_packageDetail=label(QString(),"subText",m_packageNotice);m_packageDetail->setWordWrap(true);m_packageTitle->setProperty("skipTranslation",true);m_packageDetail->setProperty("skipTranslation",true);packageCopy->addWidget(m_packageTitle);packageCopy->addWidget(m_packageDetail);packageLine->addLayout(packageCopy,1);
+    m_packageCheck=actionButton(UiLanguage::text(QStringLiteral("Check updates")),"outlineButton",m_packageNotice);m_packageCheck->setObjectName(QStringLiteral("checkPackageUpdates"));m_packageCheck->setIcon(VectorIcons::icon(QStringLiteral("refresh"),QColor("#08A99D"),18));m_packageBrowse=actionButton(UiLanguage::text(QStringLiteral("View updates")),"primaryButton",m_packageNotice);m_packageBrowse->setObjectName(QStringLiteral("viewPackageUpdates"));m_packageBrowse->setProperty("primaryAction",true);packageLine->addWidget(m_packageCheck);packageLine->addWidget(m_packageBrowse);
+    connect(m_packageCheck,&QPushButton::clicked,this,&DriverWorkspace::packageUpdateCheckRequested);connect(m_packageBrowse,&QPushButton::clicked,this,&DriverWorkspace::packageUpdatesRequested);refreshPackageNotice();
+
+    root->addWidget(m_packageNotice);
+    m_stats=label(QStringLiteral("0 devices"),"driverStats",body);m_stats->setVisible(false); // an accessible text summary for diagnostics
+
+    m_search=new QLineEdit(this);
+    m_search->setObjectName(QStringLiteral("searchField"));
+    m_search->setPlaceholderText(QStringLiteral("Search devices..."));
+    m_search->setToolTip(QStringLiteral("Search device names, manufacturers, classes or hardware IDs"));
+    m_search->setClearButtonEnabled(true);
+    m_search->setMinimumWidth(130);
+    m_search->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Fixed);
+    m_search->setFixedHeight(44);root->addSpacing(4);root->addWidget(m_search);
+    m_listTitle=label(QStringLiteral("Driver versions"),"sectionTitle",body);m_listTitle->hide(); // the table and its search field already name this section
+
+    // What is selected stays in reach below the page, wherever the list is scrolled to.
     m_reinstallTimer=new QTimer(this);m_reinstallTimer->setObjectName(QStringLiteral("reinstallNoticeTimer"));m_reinstallTimer->setSingleShot(true);m_reinstallTimer->setInterval(3000);connect(m_reinstallTimer,&QTimer::timeout,this,[this](){static_cast<ReinstallNotice*>(m_reinstallNotice)->reveal(false);});
     m_reinstallNotice=new ReinstallNotice(this);m_reinstallNotice->setObjectName(QStringLiteral("reinstallNotice"));
     QHBoxLayout *noticeLayout=new QHBoxLayout(static_cast<ReinstallNotice*>(m_reinstallNotice)->content());noticeLayout->setContentsMargins(16,12,16,12);noticeLayout->setSpacing(12);
     QLabel *noticeIcon=new QLabel(m_reinstallNotice);noticeIcon->setPixmap(VectorIcons::icon(QStringLiteral("shield"),QColor("#B78A35"),24).pixmap(24,24));noticeLayout->addWidget(noticeIcon,0,Qt::AlignVCenter);
-    m_reinstallText=label(QString(),"reinstallNoticeText",m_reinstallNotice);m_reinstallText->setWordWrap(true);m_reinstallText->setTextFormat(Qt::PlainText);noticeLayout->addWidget(m_reinstallText,1);m_reinstallNotice->hide();root->insertWidget(1,m_reinstallNotice);
+    m_reinstallText=label(QString(),"reinstallNoticeText",m_reinstallNotice);m_reinstallText->setWordWrap(true);m_reinstallText->setTextFormat(Qt::PlainText);noticeLayout->addWidget(m_reinstallText,1);m_reinstallNotice->hide();
 
-    m_packageNotice=new SurfaceCard(this);m_packageNotice->setObjectName(QStringLiteral("packageUpdateNotice"));m_packageNotice->setProperty("tone",QStringLiteral("violet"));QHBoxLayout *packageLine=new QHBoxLayout(m_packageNotice);packageLine->setContentsMargins(16,10,16,12);packageLine->setSpacing(12);
-    QLabel *packageIcon=new QLabel(m_packageNotice);VectorIcons::show(packageIcon,QStringLiteral("download"),QColor("#08A99D"),24);packageLine->addWidget(packageIcon);QVBoxLayout *packageCopy=new QVBoxLayout;packageCopy->setSpacing(3);m_packageTitle=label(QString(),"sectionTitle",m_packageNotice);m_packageDetail=label(QString(),"subText",m_packageNotice);m_packageDetail->setWordWrap(true);m_packageTitle->setProperty("skipTranslation",true);m_packageDetail->setProperty("skipTranslation",true);packageCopy->addWidget(m_packageTitle);packageCopy->addWidget(m_packageDetail);packageLine->addLayout(packageCopy,1);
-    m_packageCheck=actionButton(UiLanguage::text(QStringLiteral("Check updates")),"outlineButton",m_packageNotice);m_packageCheck->setObjectName(QStringLiteral("checkPackageUpdates"));m_packageCheck->setIcon(VectorIcons::icon(QStringLiteral("refresh"),QColor("#08A99D"),18));m_packageBrowse=actionButton(UiLanguage::text(QStringLiteral("View updates")),"primaryButton",m_packageNotice);m_packageBrowse->setObjectName(QStringLiteral("viewPackageUpdates"));m_packageBrowse->setProperty("primaryAction",true);packageLine->addWidget(m_packageCheck);packageLine->addWidget(m_packageBrowse);root->insertWidget(1,m_packageNotice);
-    connect(m_packageCheck,&QPushButton::clicked,this,&DriverWorkspace::packageUpdateCheckRequested);connect(m_packageBrowse,&QPushButton::clicked,this,&DriverWorkspace::packageUpdatesRequested);refreshPackageNotice();
+    QWidget *noticePlace=new QWidget(this);QVBoxLayout *noticeRoom=new QVBoxLayout(noticePlace);noticeRoom->setContentsMargins(28,0,28,0);noticeRoom->addWidget(m_reinstallNotice);layout()->addWidget(noticePlace);
+    m_dock=new QWidget(this);m_dock->setObjectName(QStringLiteral("selectionDock"));QVBoxLayout *margin=new QVBoxLayout(m_dock);margin->setContentsMargins(28,10,28,14);
+    SurfaceCard *bar=new SurfaceCard(m_dock);bar->setObjectName(QStringLiteral("selectionBar"));margin->addWidget(bar);
+    QHBoxLayout *barLine=new QHBoxLayout(bar);barLine->setContentsMargins(16,12,12,12);barLine->setSpacing(14);
+    barLine->addWidget(new shellui::IconTile(QStringLiteral("check"),shellui::Tone::good(),bar,42));
+    QVBoxLayout *barWords=new QVBoxLayout;barWords->setSpacing(2);m_selectedNumber=label(QString(),"settingTitle",bar);m_selectedNote=label(QString(),"subText",bar);m_selectedNote->setWordWrap(true);barWords->addWidget(m_selectedNumber);barWords->addWidget(m_selectedNote);barLine->addLayout(barWords,1);
+    m_none=actionButton(QStringLiteral("Select none"),"outlineButton",bar);m_none->setIcon(VectorIcons::icon(QStringLiteral("close"),QColor("#10AAA0"),18));m_none->setFixedHeight(48);barLine->addWidget(m_none);
+    m_install=new GradientButton(QStringLiteral("Install"),bar);m_install->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Fixed);barLine->addWidget(m_install);
+    m_dock->hide();layout()->addWidget(m_dock);
 
-    // A single summary/action strip: no competing control panels around the hero.
-    QWidget *summary=new QWidget(this);
-    summary->setObjectName(QStringLiteral("driverSummaryStrip"));
-    QVBoxLayout *summaryLayout=new QVBoxLayout(summary);
-    summaryLayout->setContentsMargins(0,0,0,0);
-    summaryLayout->setSpacing(9);
-    QHBoxLayout *summaryRow=new QHBoxLayout();
-    summaryRow->setContentsMargins(0,0,0,0);
-    summaryRow->setSpacing(12);
-    summaryLayout->addLayout(summaryRow);
-
-    m_stats=label(QStringLiteral("0 devices"),"driverStats",summary);
-    m_stats->setVisible(false); // kept as an accessible text summary for diagnostics
-    auto statCard=[summary,summaryRow](const QString &icon,const QString &caption,
-                                         const QString &tone,QLabel **number)->void {
-        QFrame *card=new SurfaceCard(summary);
-        card->setObjectName(QStringLiteral("metricCard"));
-        card->setProperty("tone",tone);
-        card->setFixedHeight(70);
-        QHBoxLayout *line=new QHBoxLayout(card);
-        line->setContentsMargins(14,8,14,8);line->setSpacing(12);
-        QLabel *symbol=new QLabel(card);
-        VectorIcons::show(symbol,icon,QColor(tone==QStringLiteral("amber")?"#B77921":
-            (tone==QStringLiteral("green")?"#12A594":"#2E8FC4")),20);
-        symbol->setObjectName(QStringLiteral("diagnosticSymbol"));symbol->setAlignment(Qt::AlignCenter);
-        symbol->setFixedSize(38,38);
-        line->addWidget(symbol);
-        QVBoxLayout *valueBox=new QVBoxLayout();valueBox->setSpacing(0);
-        *number=label(QStringLiteral("0"),"metricValue",card);
-        QLabel *text=new ElidedLabel(caption,"metricCaption",card);
-        valueBox->addWidget(*number);valueBox->addWidget(text);
-        line->addLayout(valueBox,1);
-        summaryRow->addWidget(card,2);
-    };
-    statCard(QStringLiteral("computer"),QStringLiteral("Recommended"),QStringLiteral("blue"),&m_devicesNumber);
-    statCard(QStringLiteral("alert"),QStringLiteral("Warnings"),QStringLiteral("amber"),&m_warningsNumber);
-    statCard(QStringLiteral("check-circle"),QStringLiteral("Selected"),QStringLiteral("green"),&m_selectedNumber);
-    bar->setFixedHeight(70);summaryRow->addWidget(bar,3);
-
-    // Safety options remain editable before the demo install but live in one menu.
-    m_installOptions=new CommandToolButton(summary);
-    m_installOptions->setObjectName(QStringLiteral("quietTool"));
-    m_installOptions->setText(QStringLiteral("Install options"));
-    m_installOptions->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    m_installOptions->setIcon(VectorIcons::icon(QStringLiteral("shield"),QColor("#10AAA0"),18));
     m_installPopup=new PremiumPopover(this);
     m_installHeading=m_installPopup->addHeading(QStringLiteral("INSTALL PREFERENCES"));
     m_restore=m_installPopup->addOption(QStringLiteral("Create restore point"),true);
@@ -278,23 +257,10 @@ DriverWorkspace::DriverWorkspace(DriverCatalog *catalog,QWidget *parent)
     connect(m_installOptions,&QToolButton::clicked,this,[this](){
         m_installPopup->toggleAt(m_installOptions);
     });
-    
-
-    m_all=actionButton(QStringLiteral("Select all"),"textLinkButton",this);
-    m_none=actionButton(QStringLiteral("Select none"),"textLinkButton",this);
-    m_all->setIcon(VectorIcons::icon(QStringLiteral("check-circle"),QColor("#10AAA0"),18));m_none->setIcon(VectorIcons::icon(QStringLiteral("close"),QColor("#10AAA0"),18));
-    root->addWidget(summary);
-
-    // ONE search/filter toolbar directly above the full-width driver list.
 
 
-    m_filters=new CommandToolButton(this);
-    m_filters->setObjectName(QStringLiteral("secondaryTool"));
-    m_filters->setText(QStringLiteral("Match filters"));
-    m_filters->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    m_filters->setIcon(VectorIcons::icon(QStringLiteral("sliders"),QColor("#10AAA0"),18));
-    const QList<QAbstractButton*> commands=QList<QAbstractButton*>()<<m_tools<<m_installOptions<<m_all<<m_none<<m_filters;
-    for(QAbstractButton *command:commands){command->setObjectName(QStringLiteral("workspaceCommand"));command->setProperty("workspaceCommand",true);command->setFixedHeight(40);command->setIconSize(QSize(18,18));QFont face=command->font();face.setFamily(UiFont::family());face.setPixelSize(13);face.setWeight(QFont::Medium);command->setFont(face);}
+    const QList<QToolButton*> commands=QList<QToolButton*>()<<m_viewOptions<<m_installOptions<<m_filters;
+    for(QToolButton *command:commands){command->setObjectName(QStringLiteral("workspaceCommand"));command->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);command->setCursor(Qt::PointingHandCursor);command->setProperty("workspaceCommand",true);command->setFixedHeight(40);command->setIconSize(QSize(18,18));QFont face=command->font();face.setFamily(UiFont::family());face.setPixelSize(13);face.setWeight(QFont::Medium);command->setFont(face);}
     m_filterPopup=new PremiumPopover(this);
     m_filterViewHeading=m_filterPopup->addHeading(QStringLiteral("VIEW OPTIONS"));
     m_expert=m_filterPopup->addOption(QStringLiteral("Expert mode"),true);
@@ -313,29 +279,12 @@ DriverWorkspace::DriverWorkspace(DriverCatalog *catalog,QWidget *parent)
     });
 
 
-    QHBoxLayout *filterDetails=new QHBoxLayout();
-    filterDetails->setSpacing(8);
-    m_listTitle=label(QStringLiteral("Driver versions"),"sectionTitle",this);
-    m_listTitle->hide(); // the table and its search field already name this section
-    m_search=new QLineEdit(this);
-    m_search->setObjectName(QStringLiteral("searchField"));
-    m_search->setPlaceholderText(QStringLiteral("Search devices..."));
-    m_search->setToolTip(QStringLiteral("Search device names, manufacturers, classes or hardware IDs"));
-    m_search->setClearButtonEnabled(true);
-    m_search->setMinimumWidth(130);
-    m_search->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Fixed);
-    filterDetails->addWidget(m_search,1);
-    filterDetails->addWidget(m_filters);filterDetails->addWidget(m_installOptions);filterDetails->addWidget(m_all);filterDetails->addWidget(m_none);
-    QWidget *listToolbar=new QWidget(this);listToolbar->setObjectName(QStringLiteral("softSurface"));
-    filterDetails->setContentsMargins(0,0,0,0);listToolbar->setLayout(filterDetails);
-    SurfaceCard *driverCard=new SurfaceCard(this);driverCard->setObjectName(QStringLiteral("driverTableCard"));QVBoxLayout *driverLayout=new QVBoxLayout(driverCard);driverLayout->setContentsMargins(12,12,12,12);driverLayout->setSpacing(10);listToolbar->setObjectName(QStringLiteral("driverTableToolbar"));driverLayout->addWidget(listToolbar);root->addWidget(driverCard,1);
-
     DriverTree *tree=new DriverTree(this);m_tree=tree;
     tree->prepare=[this](QTreeWidgetItem *item){populateCandidates(item);};
     tree->actions=[this](QTreeWidgetItem *item,const QPoint &point){showActions(item,point);};
     m_tree->setObjectName(QStringLiteral("driverTree"));
     m_tree->setMouseTracking(true);m_tree->setProperty("hoverRow",-1);
-    m_tree->setColumnCount(4);m_tree->setHeader(new DriverHeader(m_tree));
+    m_tree->setColumnCount(4);m_tree->setHeader(new DriverHeader(m_tree));m_tree->header()->setProperty("onGround",true);
     m_tree->setHeaderLabels(QStringList()<<QStringLiteral("Device / installed version")
                                           <<QStringLiteral("Status")<<QStringLiteral("Priority")<<QStringLiteral("Actions"));
     m_tree->setRootIsDecorated(true);
@@ -361,8 +310,14 @@ DriverWorkspace::DriverWorkspace(DriverCatalog *catalog,QWidget *parent)
     m_tree->header()->resizeSection(2,166);
     m_tree->header()->resizeSection(3,130);
     QTimer::singleShot(0,this,[this](){adjustColumns();});
-    m_tree->setMinimumHeight(170);
-    driverLayout->addWidget(m_tree,1);
+    m_tree->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff); // the page scrolls, the list shows all of its rows
+    m_tree->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Fixed);root->addWidget(m_tree);root->addStretch(1);
+    connect(m_tree,&QTreeWidget::itemExpanded,this,[this](){fitTree();});
+    connect(m_tree,&QTreeWidget::itemCollapsed,this,[this](){QTimer::singleShot(m_tree->isAnimated()?280:0,this,[this](){fitTree();});});
+    connect(m_tree,&QTreeWidget::currentItemChanged,this,[this](QTreeWidgetItem *item){
+        if(!item || m_rebuilding || !m_tree->hasFocus())return;
+        const QRect row=m_tree->visualItemRect(item);const QPoint place=m_tree->viewport()->mapTo(m_page->widget(),row.center());m_page->ensureVisible(m_page->viewport()->width()/2,place.y(),0,row.height());
+    });
 
     // An itemChanged signal can originate inside Qt's checkbox delegate. Never
     // delete that item/model index by clearing the tree on the same call stack.
@@ -391,11 +346,8 @@ DriverWorkspace::DriverWorkspace(DriverCatalog *catalog,QWidget *parent)
     connect(m_expert,&QCheckBox::toggled,this,&DriverWorkspace::rebuild);
     connect(m_all,&QPushButton::clicked,this,[this](){m_catalog->selectAll(true);});
     connect(m_none,&QPushButton::clicked,this,[this](){m_catalog->selectAll(false);});
-    connect(m_scan,&QPushButton::clicked,this,[this](){
-        if(m_busy)return;
-        if((m_demo || m_catalog->nativeInstallEnabled()) && m_catalog->selectedDrivers()>0) emit installationRequested();
-        else emit scanRequested();
-    });
+    connect(m_scan,&QPushButton::clicked,this,[this](){if(!m_busy)emit scanRequested();});
+    connect(m_install,&QPushButton::clicked,this,[this](){if(!m_busy && (m_demo || m_catalog->nativeInstallEnabled()) && m_catalog->selectedDrivers()>0)emit installationRequested();});
     connect(m_restore,&QCheckBox::toggled,this,&DriverWorkspace::updateCount);
     connect(m_backup,&QCheckBox::toggled,this,&DriverWorkspace::updateCount);
     connect(m_reboot,&QCheckBox::toggled,this,&DriverWorkspace::updateCount);
@@ -453,6 +405,64 @@ bool DriverWorkspace::matchesCandidate(const DriverCandidate &candidate) const
         if((candidate.statusBits&flags[k]) && m_matchFilters.at(k)->isChecked())return true;
     return false;
 }
+// 0 what the engine recommends, 1 every device, 2 devices with a problem.
+void DriverWorkspace::showView(int view)
+{
+    {QSignalBlocker smart(m_smartView),versions(m_filterVersions),problems(m_onlyProblems),installed(m_showInstalled);
+        m_smartView->setChecked(view==0);m_filterVersions->setChecked(false);m_onlyProblems->setChecked(view==2);
+        if(view)m_showInstalled->setChecked(true);}
+    m_kind.clear();rebuild();
+}
+int DriverWorkspace::recommendedDrivers() const
+{
+    int count=0;
+    for(int row=0;row<m_catalog->size();++row){
+        if(m_catalog->isIgnored(row))continue;
+        const DriverEntry &entry=m_catalog->entryRef(row);bool recommended=m_demo && entry.selectable;
+        for(const DriverCandidate &candidate:entry.candidates)if(candidate.recommended && candidate.valid && candidate.local)recommended=true;
+        if(recommended)++count;
+    }
+    return count;
+}
+static QStringList categoryOrder()
+{
+    return QStringList()<<QStringLiteral("Graphics")<<QStringLiteral("Chipset and system")<<QStringLiteral("Audio")<<QStringLiteral("Network")<<QStringLiteral("Storage")<<QStringLiteral("Bluetooth")<<QStringLiteral("USB")<<QStringLiteral("Input devices")<<QStringLiteral("Cameras and biometrics")<<QStringLiteral("Other devices");
+}
+QString DriverWorkspace::categoryOf(int row) const {const DeviceInfo &device=m_catalog->entryRef(row).device;return VectorIcons::deviceCategory(device.classKey(),device.name);}
+QStringList DriverWorkspace::deviceFamilies() const
+{
+    QSet<QString> found;for(int row=0;row<m_catalog->size();++row)found.insert(categoryOf(row));
+    QStringList names;for(const QString &name:categoryOrder())if(found.contains(name) && names.size()<6)names<<UiLanguage::text(name);
+    return names;
+}
+// The tiles are made again only when what they say has changed.
+void DriverWorkspace::fillKinds(const QMap<QString,int> &counts)
+{
+    QString signature=UiLanguage::language();for(const QString &name:categoryOrder())if(counts.contains(name))signature+=QLatin1Char('|')+name+QString::number(counts.value(name));
+    if(signature!=m_kindSignature){
+        m_kindSignature=signature;
+        while(QLayoutItem *item=m_kindPlace->takeAt(0)){if(item->widget()){item->widget()->hide();item->widget()->deleteLater();}delete item;}
+        if(counts.size()>1){
+            shellui::KindRow *kinds=new shellui::KindRow(m_page->widget());
+            for(const QString &name:categoryOrder())if(counts.contains(name)){
+                shellui::KindTile *tile=new shellui::KindTile(VectorIcons::forDeviceClass(name),UiLanguage::text(name),UiLanguage::text(QStringLiteral("Devices: %1"),QString::fromUtf8("الأجهزة: %1")).arg(counts.value(name)),counts.value(name),false,kinds);
+                tile->setProperty("deviceKind",name);kinds->add(tile);
+                connect(tile,&QAbstractButton::clicked,this,[this,name](){m_kind=m_kind==name?QString():name;QTimer::singleShot(0,this,[this](){rebuild();});});
+            }
+            m_kindPlace->addWidget(kinds);
+        }
+    }
+    for(QAbstractButton *tile:findChildren<QAbstractButton*>(QStringLiteral("kindTile")))tile->setChecked(tile->property("deviceKind").toString()==m_kind);
+}
+// The list is as tall as its rows, so the page does all the scrolling.
+void DriverWorkspace::fitTree()
+{
+    QTreeWidgetItem *last=m_tree->topLevelItem(m_tree->topLevelItemCount()-1);
+    while(last && last->isExpanded() && last->childCount())last=last->child(last->childCount()-1);
+    const int rows=last?m_tree->visualItemRect(last).bottom()+1+m_tree->verticalScrollBar()->value():0;
+    const int wanted=m_tree->header()->height()+qMax(rows,90)+2;
+    if(m_tree->minimumHeight()!=wanted || m_tree->maximumHeight()!=wanted)m_tree->setFixedHeight(wanted);
+}
 bool DriverWorkspace::matchesFilters(int index) const
 {
     const DriverEntry &entry=m_catalog->entryRef(index);
@@ -492,23 +502,26 @@ void DriverWorkspace::rebuild()
     QSignalBlocker blocked(m_tree);
     QSet<int> expanded;QSet<QString> collapsedCategories;
     for(QTreeWidgetItemIterator it(m_tree);*it;++it){QTreeWidgetItem *item=*it;if(item->data(0,Qt::UserRole+13).toBool()){if(!item->isExpanded())collapsedCategories.insert(item->data(0,Qt::UserRole+14).toString());}else if(item->data(0,Qt::UserRole+1).toInt()==-1 && item->isExpanded())expanded.insert(item->data(0,Qt::UserRole).toInt());}
-    const int scroll=m_tree->verticalScrollBar()->value();
+    const int scroll=m_page->verticalScrollBar()->value();
     const bool animated=m_tree->isAnimated();
     m_tree->setAnimated(false);
     m_tree->setUpdatesEnabled(false);
     m_tree->clear();
     QMap<QString,QTreeWidgetItem*> categories;
     QMap<QString,QIcon> rowIcons; // avoid rasterizing the same class icon hundreds of times
-    const QStringList categoryOrder=QStringList()<<QStringLiteral("Graphics")<<QStringLiteral("Chipset and system")<<QStringLiteral("Audio")<<QStringLiteral("Network")<<QStringLiteral("Storage")<<QStringLiteral("Bluetooth")<<QStringLiteral("USB")<<QStringLiteral("Input devices")<<QStringLiteral("Cameras and biometrics")<<QStringLiteral("Other devices");
-    QVector<int> orderedRows;for(int row=0;row<m_catalog->size();++row)orderedRows.append(row);std::stable_sort(orderedRows.begin(),orderedRows.end(),[this,categoryOrder](int a,int b){const DeviceInfo &x=m_catalog->entryRef(a).device,&y=m_catalog->entryRef(b).device;return categoryOrder.indexOf(VectorIcons::deviceCategory(x.deviceClass,x.name))<categoryOrder.indexOf(VectorIcons::deviceCategory(y.deviceClass,y.name));});
-    for (int row:orderedRows) {
-        if (!matchesFilters(row)) continue;
+    const QStringList order=categoryOrder();
+    QVector<int> orderedRows;for(int row=0;row<m_catalog->size();++row)orderedRows.append(row);std::stable_sort(orderedRows.begin(),orderedRows.end(),[this,order](int a,int b){return order.indexOf(categoryOf(a))<order.indexOf(categoryOf(b));});
+    QMap<QString,int> kinds;QVector<int> shown;for(int row:orderedRows)if(matchesFilters(row)){shown.append(row);++kinds[categoryOf(row)];}
+    if(!m_kind.isEmpty() && !kinds.contains(m_kind))m_kind.clear();
+    fillKinds(kinds);
+    for (int row:shown) {
+        if(!m_kind.isEmpty() && categoryOf(row)!=m_kind)continue;
         const DriverEntry &d=m_catalog->entryRef(row);
-        const QString category=VectorIcons::deviceCategory(d.device.classKey(),d.device.name);
-        if(!categories.contains(category)){QTreeWidgetItem *group=new QTreeWidgetItem(m_tree);group->setData(0,Qt::UserRole,-10-categories.size());group->setData(0,Qt::UserRole+1,-2);group->setData(0,Qt::UserRole+13,true);group->setData(0,Qt::UserRole+14,category);group->setFlags(Qt::ItemIsEnabled);group->setSizeHint(0,QSize(0,46));group->setFirstColumnSpanned(true);categories.insert(category,group);}
+        const QString category=categoryOf(row);
+        if(!categories.contains(category)){QTreeWidgetItem *group=new QTreeWidgetItem(m_tree);group->setData(0,Qt::UserRole,-10-categories.size());group->setData(0,Qt::UserRole+1,-2);group->setData(0,Qt::UserRole+13,true);group->setData(0,Qt::UserRole+14,category);group->setFlags(Qt::ItemIsEnabled);group->setSizeHint(0,QSize(0,48+DriverRowDelegate::CardGap));group->setFirstColumnSpanned(true);categories.insert(category,group);}
         QTreeWidgetItem *root=new QTreeWidgetItem(categories.value(category));
         root->setData(0,Qt::UserRole,row);
-        root->setData(0,Qt::UserRole+1,-1);
+        root->setData(0,Qt::UserRole+1,-1);root->setData(0,Qt::UserRole+15,root->parent()->childCount()==1);
         QString rowText=d.device.name+QStringLiteral("\n")+
                 joinFacts(d.device.manufacturer,d.device.deviceClass)+
                 QStringLiteral("\n")+(d.device.driverVersion.isEmpty()?
@@ -564,12 +577,13 @@ void DriverWorkspace::rebuild()
     m_rebuilding=false;
     m_tree->setUpdatesEnabled(true);
     updateCount();
+    const int view=m_onlyProblems->isChecked()?2:m_smartView->isChecked()?0:m_filterVersions->isChecked()?-1:1;for(int i=0;i<m_viewChips.size();++i)m_viewChips[i]->setChecked(i==view);
     // Clearing the model resets the scrollbar range. Measure the rebuilt rows
     // and notice layout before restoring the position, otherwise Qt clamps it
     // to zero while the new scroll range is still pending.
     layout()->activate();
-    m_tree->doItemsLayout();
-    m_tree->verticalScrollBar()->setValue(scroll);
+    m_tree->doItemsLayout();fitTree();layout()->activate();if(QLayout *inside=m_page->widget()->layout())inside->activate();
+    m_page->verticalScrollBar()->setValue(scroll);
     m_tree->setAnimated(animated);
 }
 
@@ -681,11 +695,11 @@ void DriverWorkspace::updateCount()
         m_reinstallText->setText(heading+QLatin1Char('\n')+protection);
     }
 
-    int recommendedCount=0;
-    for(int row=0;row<m_catalog->size();++row){if(m_catalog->isIgnored(row))continue;const DriverEntry &entry=m_catalog->entryRef(row);bool recommended=m_demo && entry.selectable;for(const DriverCandidate &candidate:entry.candidates)if(candidate.recommended && candidate.valid && candidate.local)recommended=true;if(recommended)++recommendedCount;}
-    m_devicesNumber->setText(QString::number(recommendedCount));
-    m_warningsNumber->setText(QString::number(m_catalog->problems()));
-    m_selectedNumber->setText(QString::number(selected));
+    const int ready=recommendedDrivers();
+    m_title->setText(ready?UiLanguage::text(QStringLiteral("Ready to install: %1"),QString::fromUtf8("جاهز للتثبيت: %1")).arg(ready):UiLanguage::text(QStringLiteral("Drivers for this computer"),QString::fromUtf8("تعريفات هذا الكمبيوتر")));
+    const int numbers[]={ready,m_catalog->size(),m_catalog->problems()};for(int i=0;i<m_viewChips.size();++i)static_cast<shellui::FilterChip*>(m_viewChips[i])->setCount(numbers[i]);
+    m_selectedNumber->setText(UiLanguage::text(QStringLiteral("Selected drivers: %1"),QString::fromUtf8("التعريفات المحددة: %1")).arg(selected));
+    m_selectedNote->setText(UiLanguage::text(QStringLiteral("You review everything once more before it starts."),QString::fromUtf8("ستراجع كل شيء مرة أخرى قبل البدء.")));
     const int count=selected;
     m_stats->setText(m_arabic?QString::fromUtf8("%1 جهاز   ·   %2 تحذير   ·   %3 محدد")
           .arg(m_catalog->size()).arg(m_catalog->problems()).arg(selected)
@@ -695,30 +709,18 @@ void DriverWorkspace::updateCount()
         m_stats->setText(m_stats->text()+
             (m_arabic?QString::fromUtf8("   ·   %1 موثّق من SDIO").arg(m_catalog->sdioVerifiedCount()):
              QStringLiteral("   ·   %1 SDIO verified").arg(m_catalog->sdioVerifiedCount())));
-    const QString countHint=m_arabic?QString::fromUtf8("عدد الأجهزة التي لها إصدار موصى به وفق المطابقة. بعض الحزم قد تحتاج تنزيلًا. عدد كل مكونات Windows موجود في التشخيص."):QStringLiteral("Devices with an engine-recommended match. Some packages may need downloading. The complete Windows component count is shown in Diagnostics.");
-    m_devicesNumber->setToolTip(countHint);m_devicesNumber->parentWidget()->setToolTip(countHint);
-    if(QLabel *caption=m_devicesNumber->parentWidget()->findChild<QLabel*>(QStringLiteral("metricCaption")))caption->setText(m_arabic?QString::fromUtf8("ترشيحات"):QStringLiteral("Recommended"));
-    m_warningsNumber->setToolTip(m_arabic?QString::fromUtf8("أجهزة بها مشكلات"):QStringLiteral("PnP warnings"));
-    m_selectedNumber->setToolTip(m_arabic?QString::fromUtf8("التعريفات المحددة"):QStringLiteral("Selected drivers"));
-    if(QLabel *caption=m_warningsNumber->parentWidget()->findChild<QLabel*>(QStringLiteral("metricCaption")))caption->setText(m_arabic?QString::fromUtf8("تحذيرات"):QStringLiteral("Warnings"));
-    if(QLabel *caption=m_selectedNumber->parentWidget()->findChild<QLabel*>(QStringLiteral("metricCaption")))caption->setText(m_arabic?QString::fromUtf8("محدد"):QStringLiteral("Selected"));
+    m_viewChips[0]->setToolTip(m_arabic?QString::fromUtf8("عدد الأجهزة التي لها إصدار موصى به وفق المطابقة. بعض الحزم قد تحتاج تنزيلًا. عدد كل مكونات Windows موجود في التشخيص."):QStringLiteral("Devices with an engine-recommended match. Some packages may need downloading. The complete Windows component count is shown in Diagnostics."));
+    m_viewChips[2]->setToolTip(m_arabic?QString::fromUtf8("أجهزة بها مشكلات"):QStringLiteral("PnP warnings"));
     m_installOptions->setText(m_arabic ? QString::fromUtf8("خيارات التثبيت") : QStringLiteral("Install options"));
     m_installOptions->setToolTip(m_arabic?
         QString::fromUtf8("نقطة الاستعادة: %1 · إعادة التشغيل: %2").arg(m_restore->isChecked()?QString::fromUtf8("نعم"):QString::fromUtf8("لا"),m_reboot->isChecked()?QString::fromUtf8("نعم"):QString::fromUtf8("لا")):
         QStringLiteral("Restore point: %1 · Reboot: %2").arg(m_restore->isChecked()?QStringLiteral("On"):QStringLiteral("Off"),m_reboot->isChecked()?QStringLiteral("On"):QStringLiteral("Off")));
     const bool canInstall=m_demo || m_catalog->nativeInstallEnabled();
-    const bool installMode=canInstall && selected>0;
-    m_scan->setActionState(m_busy?(m_arabic?QString::fromUtf8("جارٍ فحص الأجهزة..."):QStringLiteral("Scanning devices...")):
-       installMode?(m_arabic?QString::fromUtf8("تثبيت (%1)").arg(count):QStringLiteral("Install (%1)").arg(count)):
-       (m_arabic?QString::fromUtf8("فحص هذا الكمبيوتر"):QStringLiteral("Scan this computer")),
-       installMode?QStringLiteral("install"):QStringLiteral("scan"));
-    m_scan->setToolTip(installMode?
-      (m_arabic?QString::fromUtf8("%1 تعريفات محددة، وخطوة الاستعادة %2. محاكاة فقط.").arg(selected).arg(m_restore->isChecked()?QString::fromUtf8("مفعّلة"):QString::fromUtf8("غير مفعّلة")):
-       QStringLiteral("%1 driver(s) selected; restore point %2. Demo simulation only.").arg(selected).arg(m_restore->isChecked()?QStringLiteral("on"):QStringLiteral("off"))):
-      (m_arabic?QString::fromUtf8("فحص الأجهزة؛ لن يتم تثبيت أي تعريف."):QStringLiteral("Scan Windows devices; no drivers will be installed.")));
-    if(!m_demo)m_scan->setToolTip(installMode?
-        QStringLiteral("%1 drivers and %2 restore-point task(s). Requires confirmation and native preflight checks.").arg(selected).arg(m_restore->isChecked()?1:0):
-        QStringLiteral("Scan using the original in-process Origin matcher. No simulated candidates."));
+    m_scan->setText(m_busy?UiLanguage::text(QStringLiteral("Scanning devices..."),QString::fromUtf8("جارٍ فحص الأجهزة...")):UiLanguage::text(QStringLiteral("Scan this computer"),QString::fromUtf8("فحص هذا الكمبيوتر")));
+    m_scan->setToolTip(UiLanguage::text(QStringLiteral("Scan Windows devices; no drivers will be installed."),QString::fromUtf8("فحص الأجهزة؛ لن يتم تثبيت أي تعريف.")));m_scan->setAccessibleName(m_scan->text());
+    m_install->setActionState(m_arabic?QString::fromUtf8("تثبيت (%1)").arg(count):QStringLiteral("Install (%1)").arg(count),QStringLiteral("install"));
+    m_install->setToolTip(m_demo?UiLanguage::text(QStringLiteral("Demo simulation only."),QString::fromUtf8("محاكاة فقط.")):UiLanguage::text(QStringLiteral("You review everything once more before it starts."),QString::fromUtf8("ستراجع كل شيء مرة أخرى قبل البدء.")));
+    m_install->setEnabled(canInstall && !m_busy);m_dock->setVisible(selected>0);
     m_scan->setEnabled(!m_busy);
     m_all->setToolTip(UiLanguage::text(QStringLiteral("Select every eligible local Recommended driver, including devices hidden by search or filters."),QString::fromUtf8("تحديد كل ترشيحات المحرك المؤهلة والمتوفرة محليًا، بما فيها الأجهزة المخفية بالبحث أو الفلاتر.")));
     m_none->setToolTip(UiLanguage::text(QStringLiteral("Clear every selection, including hidden devices and manually chosen versions."),QString::fromUtf8("إلغاء كل التحديدات، بما فيها الأجهزة المخفية والإصدارات المختارة يدويًا.")));
@@ -750,7 +752,7 @@ void DriverWorkspace::setAnimations(bool enabled)
 {
     m_reinstallNotice->setProperty("reduceMotion",!enabled);if(!enabled && m_reinstallNotice->property("noticeAnimating").toBool())static_cast<ReinstallNotice*>(m_reinstallNotice)->reveal(!m_reinstallSignature.isEmpty() && !m_busy,false);
     static_cast<DriverTree*>(m_tree)->setMotionEnabled(enabled);
-    m_scan->setMotionEnabled(enabled);
+    m_install->setMotionEnabled(enabled);
     m_showInstalled->setMotionEnabled(enabled);
     m_showMore->setMotionEnabled(enabled);
     m_installPopup->setMotionEnabled(enabled);
@@ -773,9 +775,10 @@ void DriverWorkspace::setDark(bool dark)
 void DriverWorkspace::setArabic(bool arabic)
 {
     m_arabic=arabic;
-    m_title->setText(arabic?QString::fromUtf8("تعريفات هذا الكمبيوتر"):QStringLiteral("Drivers for this computer"));
+    const char *viewEnglish[]={"Recommended","All devices","Device problems"},*viewArabic[]={"ترشيحات","كل الأجهزة","أجهزة بها مشكلة"};
+    for(int i=0;i<m_viewChips.size();++i){m_viewChips[i]->setText(UiLanguage::text(QString::fromUtf8(viewEnglish[i]),QString::fromUtf8(viewArabic[i])));m_viewChips[i]->updateGeometry();}
     m_subtitle->setText(arabic?QString::fromUtf8("التعريفات المثبتة والبدائل والمقارنة"):QStringLiteral("Installed drivers, alternatives and comparison"));
-    m_tools->setText(arabic?QString::fromUtf8("الأدوات"):QStringLiteral("Tools"));
+    m_viewOptions->setText(arabic?QString::fromUtf8("خيارات العرض"):QStringLiteral("View options"));
     m_all->setText(arabic?QString::fromUtf8("تحديد الكل"):QStringLiteral("Select all"));
     m_none->setText(arabic?QString::fromUtf8("إلغاء التحديد"):QStringLiteral("Select none"));
     m_installHeading->setText(arabic?QString::fromUtf8("خيارات التثبيت"):QStringLiteral("INSTALL PREFERENCES"));
@@ -804,6 +807,8 @@ void DriverWorkspace::setArabic(bool arabic)
     m_listTitle->setText(arabic?QString::fromUtf8("إصدارات التعريفات"):QStringLiteral("Driver versions"));
     m_installedLabel->setText(arabic?QString::fromUtf8("إظهار المثبت والتعريفات البديلة"):QStringLiteral("View installed and alternative drivers"));
     m_moreLabel->setText(arabic?QString::fromUtf8("إظهار معلومات إضافية"):QStringLiteral("View additional information"));
+    // An empty field follows the keyboard, not the page, unless it is told.
+    m_search->setAlignment((UiLanguage::isRtl()?Qt::AlignRight:Qt::AlignLeft)|Qt::AlignAbsolute|Qt::AlignVCenter);
     m_search->setPlaceholderText(arabic?QString::fromUtf8("ابحث عن جهاز..."):QStringLiteral("Search devices..."));
     m_tree->setHeaderLabels(arabic?QStringList()<<QString::fromUtf8("الجهاز / التعريف المثبّت")<<QString::fromUtf8("الحالة")<<QString::fromUtf8("أولوية المطابقة")<<QString::fromUtf8("الإجراءات"):
                              QStringList()<<QStringLiteral("Device / installed version")<<QStringLiteral("Status")<<QStringLiteral("Priority")<<QStringLiteral("Actions"));
@@ -837,21 +842,15 @@ bool DriverWorkspace::event(QEvent *event)
 // Long languages and small windows: captions give way to icons before anything is cut.
 void DriverWorkspace::fitCommands()
 {
-    if(!m_search || !m_none || !m_filters)return;
-    const QList<QAbstractButton*> toolbar=QList<QAbstractButton*>()<<m_filters<<m_installOptions<<m_all<<m_none;
-    int full=0;for(QAbstractButton *button:toolbar)full+=actionCaptionWidth(button)+8;
-    const int room=width()-48-24-180;
-    const int selection=actionCaptionWidth(m_all)+actionCaptionWidth(m_none)-84;
-    const int level=full<=room?0:(full-selection<=room?1:2);
-    for(QAbstractButton *button:toolbar){
-        const bool iconOnly=level==2 || (level==1 && (button==m_all || button==m_none));
+    if(!m_views || !m_installOptions)return;
+    const QList<QAbstractButton*> commands=QList<QAbstractButton*>()<<m_viewOptions<<m_installOptions;
+    int room=56+12;for(QAbstractButton *chip:m_viewChips)room+=chip->sizeHint().width()+6;for(QAbstractButton *button:commands)room+=actionCaptionWidth(button)+10;
+    const bool iconOnly=room>width();
+    for(QAbstractButton *button:commands){
         if(button->property("iconOnly").toBool()!=iconOnly){button->setProperty("iconOnly",iconOnly);button->updateGeometry();button->update();}
-        if(button==m_filters || button==m_installOptions){const QString hint=iconOnly?button->text():QString();if(button->toolTip()!=hint)button->setToolTip(hint);}
+        const QString hint=iconOnly?button->text():QString();if(button->toolTip()!=hint)button->setToolTip(hint);
     }
-    const bool roomy=width()>=820;
-    for(QLabel *symbol:findChildren<QLabel*>(QStringLiteral("diagnosticSymbol")))if(symbol->isHidden()==roomy)symbol->setVisible(roomy);
 }
-
 void DriverWorkspace::adjustColumns()
 {
     if(!m_tree || !m_tree->header())return;
@@ -872,9 +871,9 @@ void DriverWorkspace::applyOriginLanguage(const QString &directory,const QString
     m_originLocale=code;
     if(code==QStringLiteral("english") || code==QStringLiteral("arabic"))return;
     const QStringList keys=QStringList()<<QStringLiteral("STR_EXPERT")<<QStringLiteral("STR_SELECT_ALL")
-       <<QStringLiteral("STR_SELECT_NONE")<<QStringLiteral("STR_TOOLS")<<QStringLiteral("STR_OPTIONS_BTN");
+       <<QStringLiteral("STR_SELECT_NONE")<<QStringLiteral("STR_OPTIONS_BTN");
     const QStringList values=QStringList()<<m_expert->text()<<m_all->text()<<m_none->text()
-       <<m_tools->text()<<m_installOptions->text();
+       <<m_installOptions->text();
     for(int i=0;i<keys.size();++i){
         const QString value=OriginLanguages::text(directory,code,keys.at(i));
         if(value.isEmpty())continue; // UI-specific controls have English/Arabic fallbacks.
@@ -882,8 +881,7 @@ void DriverWorkspace::applyOriginLanguage(const QString &directory,const QString
             case 0:m_expert->setText(value);break;
             case 1:m_all->setText(value);break;
             case 2:m_none->setText(value);break;
-            case 3:m_tools->setText(value);break;
-            case 4:m_installOptions->setText(value);break;
+            case 3:m_installOptions->setText(value);break;
         }
     }
     // Apply native SDIO terminology to the corresponding nine filtering states.

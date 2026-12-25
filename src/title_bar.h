@@ -19,6 +19,10 @@ public:
     void setRefreshEnabled(bool enabled);
     void setArabic(bool arabic);
     void setDark(bool dark);
+    // The opening scene shows the emblem and the name itself; they fly to these places afterwards.
+    void setOpening(bool opening);
+    QRect emblemPlace() const;
+    QRect namePlace() const;
     void setWorkflowLocked(bool locked);
     bool isDragArea(const QPoint &position) const;
 
@@ -29,7 +33,7 @@ signals:
     void menuRequested();
     void sidebarRequested();
     void refreshRequested();
-    void themeRequested(bool dark);
+    void appearanceRequested(QWidget *button);
 
 protected:
     void paintEvent(QPaintEvent *event) Q_DECL_OVERRIDE;
@@ -41,6 +45,7 @@ protected:
 
 private:
     void updateTooltips();
+    void tintIcons();
     QToolButton *createButton(const QString &symbol, const QString &objectName,
                               const QString &description);
     QToolButton *m_menu;

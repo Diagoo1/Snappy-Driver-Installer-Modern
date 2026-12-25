@@ -8,6 +8,8 @@
 class DriverRowDelegate : public QStyledItemDelegate
 {
 public:
+    // The room above the card of each device type.
+    enum {CardGap=12};
     explicit DriverRowDelegate(QObject *parent=0);
     void paint(QPainter *painter,const QStyleOptionViewItem &option,
                const QModelIndex &index) const Q_DECL_OVERRIDE;

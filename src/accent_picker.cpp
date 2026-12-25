@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 #include "accent_picker.h"
 #include "appearance.h"
 #include "theme.h"
@@ -17,7 +18,7 @@
 #include <cmath>
 
 namespace {
-QString trText(const char *english,const char *arabic){return UiLanguage::text(QString::fromUtf8(english),QString::fromUtf8(arabic));}
+QString t(const char *english,const char *arabic){return UiLanguage::text(QString::fromUtf8(english),QString::fromUtf8(arabic));}
 void fillBlend(QPainter *p,const QRectF &area,qreal radius,const QString &start,const QString &end){
     QLinearGradient blend(area.topLeft(),area.bottomRight());const QColor first=start.isEmpty()?Theme::defaultAccent(false):QColor(start);
     blend.setColorAt(0,first);blend.setColorAt(1,start.isEmpty()?Theme::defaultAccent(true):end.isEmpty()?first:QColor(end));
@@ -32,7 +33,6 @@ protected:
     void paintEvent(QPaintEvent*) Q_DECL_OVERRIDE{
         QPainter p(this);p.setRenderHint(QPainter::Antialiasing);const qreal inset=(underMouse() || hasFocus()) && !isChecked()?2.5:4;const QRectF area=QRectF(rect()).adjusted(inset,inset,-inset,-inset);const qreal radius=m_circle?area.height()/2:9;
         fillBlend(&p,area,radius,first,second);
-        if(isChecked()){p.setBrush(Qt::NoBrush);p.setPen(QPen(Theme::color("text",Theme::isDark(this)),2));p.drawRoundedRect(QRectF(rect()).adjusted(1,1,-1,-1),radius+3,radius+3);}
         if(isChecked())VectorIcons::paint(&p,QStringLiteral("check"),QRectF(area.center()-QPointF(8,8),QSizeF(16,16)),Qt::white);
     }
     void enterEvent(QEvent *e) Q_DECL_OVERRIDE{update();QAbstractButton::enterEvent(e);}
@@ -61,36 +61,38 @@ private:
     QColor m_color;
 };
 }
-AccentPicker::AccentPicker(QWidget *parent):QAbstractButton(parent){
+AccentPicker::AccentPicker(QWidget *parent):QAbstractButton(parent),m_link(new DropLink(this)){
     setObjectName(QStringLiteral("accentPicker"));setCursor(Qt::PointingHandCursor);setAttribute(Qt::WA_Hover);setProperty("ownHover",true);setFixedSize(sizeHint());
-    connect(this,&QAbstractButton::clicked,this,[this](){openPanel();});
 }
+void AccentPicker::setOpen(bool open,bool moving){m_link->setOpen(open,moving);}
 void AccentPicker::setChoice(const QString &start,const QString &end){m_start=start;m_end=end;update();}
 void AccentPicker::choose(const QString &start,const QString &end){if(start==m_start && end==m_end)return;setChoice(start,end);emit chosen(start,end);}
 void AccentPicker::paintEvent(QPaintEvent*){
-    paintDropField(this,underMouse() || isDown());
+    paintDropField(this,underMouse() || isDown() || m_link->turn()>.5,m_link->turn());
     QPainter p(this);p.setRenderHint(QPainter::Antialiasing);
     fillBlend(&p,QRectF(layoutDirection()==Qt::RightToLeft?34:12,10,width()-46,20),6,m_start,m_end);
 }
 QWidget *AccentPicker::openPanel(){
     static const char *const colors[]={"#5CC8FF","#3B82F6","#6366F1","#8B5CF6","#D946EF","#EC4899","#F43F5E","#FB923C","#D4AF37","#22C55E","#14B8A6","#94A3B8"};
-    static const char *const blends[][2]={{"",""},{"#5CCBEA","#3B9EE5"},{"#22D3EE","#4ADE80"},{"#5CC8FF","#8B5CF6"},{"#8B5CF6","#EC4899"},{"#F43F5E","#FB923C"},{"#3B82F6","#14B8A6"},{"#D4AF37","#EF4444"},{"#6366F1","#22D3EE"},{"#94A3B8","#475569"},{"#EC4899","#FBBF24"},{"#5EEAD4","#6366F1"}};
-    RoundedPanel *panel=new RoundedPanel(window());panel->setAttribute(Qt::WA_DeleteOnClose);panel->setObjectName(QStringLiteral("accentPanel"));
-    panel->setWindowFlags(Qt::Popup|Qt::FramelessWindowHint|Qt::NoDropShadowWindowHint);panel->setLayoutDirection(layoutDirection());
+    // The first blend is the one this look starts with: the identity of the program in Modern Color, blue in the others.
+    const bool calm=!Theme::modern();
+    const char *const blends[][2]={{calm?"#5CCBEA":"",calm?"#3B9EE5":""},{calm?"#1277B0":"#5CCBEA",calm?"#0E9A8C":"#3B9EE5"},{"#22D3EE","#4ADE80"},{"#5CC8FF","#8B5CF6"},{"#8B5CF6","#EC4899"},{"#F43F5E","#FB923C"},{"#3B82F6","#14B8A6"},{"#D4AF37","#EF4444"},{"#6366F1","#22D3EE"},{"#94A3B8","#475569"},{"#EC4899","#FBBF24"},{"#5EEAD4","#6366F1"}};
+    RoundedPanel *panel=new RoundedPanel(window());connect(panel,&QObject::destroyed,this,&AccentPicker::panelClosed);panel->setAttribute(Qt::WA_DeleteOnClose);panel->setObjectName(QStringLiteral("accentPanel"));
+    panel->setWindowFlags(Qt::Popup|Qt::FramelessWindowHint|Qt::NoDropShadowWindowHint);panel->setLayoutDirection(layoutDirection());m_link->setPanel(panel);
     const auto restyle=[panel,this](){panel->setProperty("darkMode",Theme::isDark(this));panel->setStyleSheet(Theme::styleSheet(Theme::isDark(this)));};restyle();
     QVBoxLayout *body=new QVBoxLayout(panel);body->setContentsMargins(18,14,18,16);body->setSpacing(10);
     const auto title=[&](const QString &text){QLabel *label=new QLabel(text,panel);label->setObjectName(QStringLiteral("settingTitle"));body->addWidget(label);};
     QGridLayout *plain=new QGridLayout,*mixed=new QGridLayout;plain->setHorizontalSpacing(12);plain->setVerticalSpacing(8);mixed->setHorizontalSpacing(8);mixed->setVerticalSpacing(8);
-    title(trText("Blends","تدرّجات"));body->addLayout(mixed);title(trText("Suggested colors","ألوان مقترحة"));body->addLayout(plain);
+    title(t("Blends","تدرّجات"));body->addLayout(mixed);title(t("Suggested colors","ألوان مقترحة"));body->addLayout(plain);
     QList<ColorTile*> *tiles=new QList<ColorTile*>;connect(panel,&QObject::destroyed,[tiles](){delete tiles;});
 
     QWidget *own=new QWidget(panel);QVBoxLayout *ownBox=new QVBoxLayout(own);ownBox->setContentsMargins(0,0,0,0);ownBox->setSpacing(10);
-    QHBoxLayout *line=new QHBoxLayout;QLabel *two=new QLabel(trText("Two colors","لونان"),own);two->setObjectName(QStringLiteral("settingTitle"));ToggleSwitch *blend=new ToggleSwitch(own);blend->setObjectName(QStringLiteral("accentTwoColors"));blend->setDark(Theme::isDark(this));line->addWidget(two,1);line->addWidget(blend);ownBox->addLayout(line);
-    QHBoxLayout *ends=new QHBoxLayout;ends->setSpacing(8);ActionButton *firstEnd=new ActionButton(trText("First color","اللون الأول"),own),*secondEnd=new ActionButton(trText("Second color","اللون الثاني"),own);ends->addWidget(firstEnd,1);ends->addWidget(secondEnd,1);ownBox->addLayout(ends);
+    QHBoxLayout *line=new QHBoxLayout;QLabel *two=new QLabel(t("Two colors","لونان"),own);two->setObjectName(QStringLiteral("settingTitle"));ToggleSwitch *blend=new ToggleSwitch(own);blend->setObjectName(QStringLiteral("accentTwoColors"));blend->setDark(Theme::isDark(this));line->addWidget(two,1);line->addWidget(blend);ownBox->addLayout(line);
+    QHBoxLayout *ends=new QHBoxLayout;ends->setSpacing(8);ActionButton *firstEnd=new ActionButton(t("First color","اللون الأول"),own),*secondEnd=new ActionButton(t("Second color","اللون الثاني"),own);ends->addWidget(firstEnd,1);ends->addWidget(secondEnd,1);ownBox->addLayout(ends);
     ColorField *field=new ColorField(own);ownBox->addWidget(field);
     QLineEdit *hex=new QLineEdit(own);hex->setObjectName(QStringLiteral("accentHex"));hex->setLayoutDirection(Qt::LeftToRight);hex->setAlignment(Qt::AlignLeft);hex->setMaxLength(7);hex->setValidator(new QRegularExpressionValidator(QRegularExpression(QStringLiteral("#?[0-9a-fA-F]{0,6}")),hex));ownBox->addWidget(hex);
-    // The panel keeps its own draft while the pointer moves; the application follows at most every 60 ms.
-    QTimer *later=new QTimer(panel);later->setSingleShot(true);later->setInterval(60);
+    // The panel keeps its own draft while the pointer moves; the application follows at most every 120 ms.
+    QTimer *later=new QTimer(panel);later->setSingleShot(true);later->setInterval(120);
     struct Draft{QString start,end;bool second;};Draft *draft=new Draft;draft->second=false;connect(panel,&QObject::destroyed,[draft](){delete draft;});
     const auto show=[=](){
         for(ColorTile *tile:*tiles)tile->setChecked(tile->first==draft->start && tile->second==draft->end);
@@ -103,15 +105,15 @@ QWidget *AccentPicker::openPanel(){
     const auto apply=[=](){choose(draft->start,draft->end);restyle();show();panel->update();};
     connect(later,&QTimer::timeout,panel,apply);
     const auto edit=[=](const QColor &c){if(draft->start.isEmpty()){draft->start=Theme::defaultAccent(false).name().toUpper();}(draft->second?draft->end:draft->start)=c.name().toUpper();if(!hex->hasFocus())hex->setText(c.name().toUpper());if(!later->isActive())later->start();};
-    const auto add=[&](QGridLayout *grid,int index,int columns,const QString &start,const QString &end,bool circle){ColorTile *tile=new ColorTile(start,end,circle,panel);tile->setAccessibleName((circle?trText("Color %1","لون %1"):trText("Blend %1","تدرّج %1")).arg(index+1));if(start.isEmpty())tile->setToolTip(trText("Original colors","الألوان الأصلية"));*tiles<<tile;grid->addWidget(tile,index/columns,index%columns,Qt::AlignCenter);connect(tile,&QAbstractButton::clicked,panel,[=](){draft->start=tile->first;draft->end=tile->second;hex->clearFocus();apply();});};
+    const auto add=[&](QGridLayout *grid,int index,int columns,const QString &start,const QString &end,bool circle){ColorTile *tile=new ColorTile(start,end,circle,panel);tile->setAccessibleName((circle?t("Color %1","لون %1"):t("Blend %1","تدرّج %1")).arg(index+1));if(start.isEmpty())tile->setToolTip(t("Original colors","الألوان الأصلية"));*tiles<<tile;grid->addWidget(tile,index/columns,index%columns,Qt::AlignCenter);connect(tile,&QAbstractButton::clicked,panel,[=](){draft->start=tile->first;draft->end=tile->second;hex->clearFocus();apply();});};
     for(int i=0;i<12;++i)add(mixed,i,4,QLatin1String(blends[i][0]),QLatin1String(blends[i][1]),false);
     for(int i=0;i<12;++i)add(plain,i,6,QLatin1String(colors[i]),QString(),true);
-    ActionButton *open=new ActionButton(trText("Choose your own color","اختر لونك بنفسك"),panel);open->setObjectName(QStringLiteral("accentOwn"));body->addWidget(open);body->addWidget(own);own->hide();
-    const auto place=[=](){panel->adjustSize();const QRect screen=QApplication::desktop()->availableGeometry(this);const QSize size=panel->size();const QPoint corner=mapToGlobal(QPoint(0,0));const QMargins gutter=panel->contentsMargins();int x=layoutDirection()==Qt::RightToLeft?corner.x()-gutter.left():corner.x()+width()-size.width()+gutter.right();int y=corner.y()+height()+4-gutter.top();if(y+size.height()>screen.bottom())y=corner.y()-size.height()-4+gutter.bottom();panel->move(qBound(screen.left()+4,x,qMax(screen.left()+4,screen.right()-size.width()-4)),qBound(screen.top()+4,y,qMax(screen.top()+4,screen.bottom()-size.height()-4)));};
+    ActionButton *open=new ActionButton(t("Choose your own color","اختر لونك بنفسك"),panel);open->setObjectName(QStringLiteral("accentOwn"));body->addWidget(open);body->addWidget(own);own->hide();
+    const auto place=[=](){for(QWidget *part:panel->findChildren<QWidget*>())part->ensurePolished();body->invalidate();body->activate();const QSize size=panel->sizeHint();const QRect screen=QApplication::desktop()->availableGeometry(this);const QPoint corner=mapToGlobal(QPoint(0,0));const QMargins gutter=panel->contentsMargins();int x=layoutDirection()==Qt::RightToLeft?corner.x()-gutter.left():corner.x()+width()-size.width()+gutter.right();int y=corner.y()+height()+4-gutter.top();if(y+size.height()>screen.bottom())y=corner.y()-size.height()-4+gutter.bottom();panel->setGeometry(QRect(QPoint(qBound(screen.left()+4,x,qMax(screen.left()+4,screen.right()-size.width()-4)),qBound(screen.top()+4,y,qMax(screen.top()+4,screen.bottom()-size.height()-4))),size));};
     connect(open,&QPushButton::clicked,panel,[=](){own->setVisible(!own->isVisible());place();});
     field->picked=edit;
     connect(hex,&QLineEdit::textEdited,panel,[=](const QString &typed){QString value=typed;if(!value.startsWith(QLatin1Char('#')))value.prepend(QLatin1Char('#'));if(value.size()==7 && QColor(value).isValid())edit(QColor(value));});
     connect(blend,&ToggleSwitch::toggled,panel,[=](bool two){if(draft->start.isEmpty())draft->start=Theme::defaultAccent(false).name().toUpper();if(two){QColor next=QColor(draft->start);draft->end=QColor::fromHslF(std::fmod(qMax(0.,next.hslHueF())+.14,1.),next.hslSaturationF(),next.lightnessF()).name().toUpper();}else draft->end.clear();draft->second=two;apply();place();});
     connect(firstEnd,&QPushButton::clicked,panel,[=](){draft->second=false;show();});connect(secondEnd,&QPushButton::clicked,panel,[=](){draft->second=true;show();});
-    draft->start=m_start;draft->end=m_end;show();place();panel->show();panel->raise();return panel;
+    draft->start=m_start;draft->end=m_end;show();place();fadeInPanel(panel);panel->show();panel->raise();return panel;
 }

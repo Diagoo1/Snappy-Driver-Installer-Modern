@@ -101,18 +101,8 @@ int main(int argc,char **argv)
     if(!window.property("legacyWindowSize").toBool())window.resize(qMin(1400,qMax(window.minimumWidth(),usable.width()-24)),
                   qMin(840,qMax(window.minimumHeight(),usable.height()-24)));
     window.move(usable.center()-window.rect().center());
-    if (noSplash) {
-        window.show();
-        QTimer::singleShot(0,&window,[&window]() { window.beginScan(); });
-    } else {
-        Splash *splash = new Splash();
-        QObject::connect(splash,&Splash::finished,&window,[&window,splash]() {
-            window.show();
-            window.beginScan();
-            splash->close();
-            splash->deleteLater();
-        });
-        splash->begin();
-    }
+    if(!noSplash)window.startOpening();
+    window.show();
+    QTimer::singleShot(0,&window,[&window](){window.beginScan();});
     return app.exec();
 }

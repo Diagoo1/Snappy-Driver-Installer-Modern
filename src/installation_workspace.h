@@ -2,6 +2,7 @@
 #define SDIOMODERN_INSTALLATION_WORKSPACE_H
 #include <QWidget>
 #include <QStringList>
+#include <QVector>
 #include <QElapsedTimer>
 #include "../native/origin_api.h"
 class QLabel;
@@ -29,6 +30,8 @@ public:
     void finishNative(const sdiomodern::InstallReport &report);
     void failNative(const QString &reason);
     void offerDriverRestore(bool available);
+    // The words of the lit card stand on the frame colour, which changes with the look.
+    void restyle();
 
 signals:
     void backRequested();
@@ -43,6 +46,12 @@ private slots:
 
 private:
     void updateProgress();
+    void nameSteps();
+    void showStage(int current,bool finished=false,int failed=-1);
+    void showOutcome(bool good);
+    void fitQueue();
+    QWidget *m_hero,*m_art,*m_after;
+    QVector<QWidget*> m_steps;
     void startTiming();
     void stopTiming();
     void updateTimes();
@@ -57,8 +66,7 @@ private:
     int m_currentStage;
     QTimer *m_timer;
     QStringList m_items;
-    QLabel *m_title,*m_sub,*m_summary,*m_stage,*m_tip,*m_complete,*m_badge;
-    QLabel *m_stepRestore,*m_stepPrep,*m_stepInstall,*m_stepFinish;
+    QLabel *m_title,*m_summary,*m_stage,*m_tip,*m_complete,*m_badge;
     QProgressBar *m_progress;
     QTreeWidget *m_queue;
     QPushButton *m_back,*m_stop,*m_restoreHelp,*m_driverRestore;

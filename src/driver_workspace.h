@@ -4,6 +4,7 @@
 #include <QWidget>
 #include <QElapsedTimer>
 #include <QVector>
+#include <QMap>
 #include <QStringList>
 #include "device_types.h"
 
@@ -36,6 +37,9 @@ public:
     void setStatus(const QString &text);
     void showEntry(int row);
     int selectedDrivers() const;
+    // Devices with a recommended version that is in the library, and the kinds of devices found.
+    int recommendedDrivers() const;
+    QStringList deviceFamilies() const;
     int selectedItems() const;
     QStringList selectedNames() const;
     bool createRestorePoint() const;
@@ -50,7 +54,6 @@ public:
 signals:
     void scanRequested();
     void installationRequested();
-    void utilitiesRequested();
     void snapshotRequested();
     void extractRequested();
     void packageDownloadRequested(const QString &package);
@@ -86,21 +89,29 @@ private:
     bool m_arabic,m_dark,m_busy,m_demo,m_rebuilding;
     int m_clickRow,m_clickCandidate,m_clickPriorChoice;bool m_clickPriorChecked;QElapsedTimer m_clickTime;
     QString m_originLocale;
-    QWidget *m_controlBar,*m_reinstallNotice;
+    void showView(int view);
+    QString categoryOf(int row) const;
+    void fillKinds(const QMap<QString,int> &counts);
+    void fitTree();
+    class QScrollArea *m_page=0;
+    class QVBoxLayout *m_kindPlace=0;
+    QWidget *m_views=0,*m_viewPanel=0,*m_dock=0,*m_reinstallNotice;
+    QVector<class QAbstractButton*> m_viewChips;
+    QString m_kind,m_kindSignature;
     QLabel *m_reinstallText;
     QTimer *m_reinstallTimer;
     QString m_reinstallSignature;
     QLabel *m_title,*m_subtitle,*m_info,*m_stats,*m_listTitle;
-    QLabel *m_devicesNumber,*m_warningsNumber,*m_selectedNumber;
+    QLabel *m_selectedNumber,*m_selectedNote;
     QTreeWidget *m_tree;
     QLineEdit *m_search;
     QTimer *m_searchDebounce,*m_catalogRefresh;
-    GradientButton *m_scan;
-    QPushButton *m_all,*m_none;
+    GradientButton *m_install;
+    QPushButton *m_scan,*m_all,*m_none;
     QCheckBox *m_restore,*m_backup,*m_reboot,*m_onlyProblems,*m_expert,*m_showIgnored,*m_filterVersions,*m_smartView;
     ToggleSwitch *m_showInstalled,*m_showMore;
     QLabel *m_installedLabel,*m_moreLabel;
-    QToolButton *m_filters,*m_tools,*m_installOptions;
+    QToolButton *m_filters,*m_viewOptions=0,*m_installOptions=0;
     PremiumPopover *m_filterPopup,*m_installPopup;
     QLabel *m_filterViewHeading,*m_filterFoundHeading,*m_filterAbsentHeading,*m_installHeading;
     QPushButton *m_filterReset;

@@ -27,6 +27,7 @@ add_executable(SnappyDriverInstaller
   src/pnp_probe.cpp
   src/origin_languages.cpp
   src/sidebar.cpp
+  src/motion.cpp src/shell_frame.cpp src/opening_scene.cpp src/opening_page.cpp
   src/device_scanner.cpp
   src/engine_bridge.cpp
   src/origin_worker.cpp
@@ -59,6 +60,8 @@ add_executable(SnappyDriverInstaller
   src/pnp_probe.h
   src/origin_languages.h
   src/sidebar.h
+  src/motion.h src/shell_frame.h src/opening_scene.h src/opening_page.h
+  src/page_art.h src/page_parts.h src/page_scroll.h src/page_widgets.h src/steady_part.h src/steady_words.h
   src/device_scanner.h
   src/engine_bridge.h
   src/origin_worker.h

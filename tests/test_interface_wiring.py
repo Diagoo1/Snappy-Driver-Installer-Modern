@@ -20,11 +20,10 @@ class InterfaceWiringTests(unittest.TestCase):
   self.assertIn('m_installPopup->setDark(dark)',read('src/driver_workspace.cpp'))
  def test_metrics_and_controls_have_separate_rows(self):
   ui=read('src/driver_workspace.cpp')
-  self.assertIn('QVBoxLayout *summaryLayout=new QVBoxLayout(summary)',ui)
-  self.assertIn('filterDetails->addWidget(m_installOptions)',ui)
-  self.assertIn('filterDetails->addWidget(m_all)',ui)
-  self.assertIn('filterDetails->addWidget(m_none)',ui)
-  self.assertIn('summaryRow->addWidget(card,2)',ui)
+  self.assertIn('choices->addWidget(m_viewOptions,0,Qt::AlignTop);choices->addWidget(m_installOptions,0,Qt::AlignTop)',ui)
+  self.assertIn('heading->addWidget(m_all,0,Qt::AlignVCenter);heading->addWidget(m_scan,0,Qt::AlignVCenter)',ui)
+  self.assertIn('barLine->addWidget(m_none);',ui)
+  self.assertIn('barLine->addWidget(m_install);',ui)
  def test_build_entry_point_requires_static_dependencies_and_does_not_autolaunch(self):
   source=read('tools/build.ps1')
   self.assertIn('bootstrap_fonts.py',source)
@@ -53,7 +52,7 @@ class InterfaceWiringTests(unittest.TestCase):
   self.assertIn('src/searchable_language_combo.cpp',read('CMakeLists.txt'))
   self.assertIn('Script script;script.initEngine(paths.forceReindex?L"reindex":L"")',read('native/origin_native.cpp'))
  def test_ui_speed_deferred_expensive_diagnostics(self):
-  self.assertIn('QTimer::singleShot(250,this,[this](){if(!m_engine->isBusy())updateDiagnostics();});',read('src/main_window.cpp'))
+  self.assertIn('QTimer::singleShot(m_openingActive?2300:250,this,[this](){if(!m_engine->isBusy())updateDiagnostics();});',read('src/main_window.cpp'))
   self.assertIn('Origin scan: %1 ms; Qt list: %2 ms',read('src/main_window.cpp'))
   self.assertIn('bool hasRecommended=false;',read('native/origin_native.cpp'))
   self.assertIn('if(c.recommended)hasRecommended=true;',read('native/origin_native.cpp'))

@@ -28,7 +28,7 @@ class ScanAndPerformanceWiring(unittest.TestCase):
         main=read('src/main.cpp')
         self.assertIn('const bool noSplash = args.contains(QStringLiteral("--no-splash"));',main)
         self.assertNotIn('|| !demo',main)
-        self.assertIn('Preparing your workspace...',read('src/ui_elements.cpp'))
+        self.assertIn('if(!noSplash)window.startOpening();',main)
     def test_lazy_candidates_expands_only_when_needed(self):
         ui=read('src/driver_workspace.cpp')
         part=ui.split('void DriverWorkspace::rebuild()')[1].split('void DriverWorkspace::populateCandidates(')[0]

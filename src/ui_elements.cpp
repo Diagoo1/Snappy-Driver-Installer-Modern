@@ -6,6 +6,7 @@
 #include "vector_icons.h"
 #include <QPainter>
 #include <QPainterPath>
+#include <QCheckBox>
 #include <QPropertyAnimation>
 #include <QEasingCurve>
 #include <QTimer>
@@ -135,11 +136,11 @@ void GradientButton::paintEvent(QPaintEvent *)
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing,true);
     const bool dark=Theme::isDark(this);
-    const QColor rest=Theme::color("accent",dark),over=Theme::color("accentHover",dark);const qreal amount=isDown() || (hasFocus() && window()->testAttribute(Qt::WA_KeyboardFocusChange))?1:m_hover;
+    const QColor rest=Theme::flat(dark),over=rest.lighter(110);const qreal amount=isDown() || (hasFocus() && window()->testAttribute(Qt::WA_KeyboardFocusChange))?1:m_hover;
     const QColor fill=isEnabled()?QColor(qRound(rest.red()+(over.red()-rest.red())*amount),qRound(rest.green()+(over.green()-rest.green())*amount),qRound(rest.blue()+(over.blue()-rest.blue())*amount)):Theme::color("elevated",dark);
     p.setPen(Qt::NoPen);p.setBrush(fill);p.drawRoundedRect(QRectF(rect()),12,12);
     p.setFont(heroActionFont(this));
-    const QColor ink=isEnabled()?QColor(Qt::white):Theme::color("muted",dark);p.setPen(ink);
+    const QColor ink=isEnabled()?Theme::fillInk(dark):Theme::color("muted",dark);p.setPen(ink);
     const bool rtl=layoutDirection()==Qt::RightToLeft;
     auto content=[&](const QString &label,const QString &symbol){
         const QString shown=p.fontMetrics().elidedText(label,Qt::ElideRight,qMax(40,width()-62));const int textWidth=p.fontMetrics().width(shown),total=textWidth+32,left=(width()-total)/2;
@@ -185,60 +186,18 @@ void ToggleSwitch::paintEvent(QPaintEvent *)
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing,true);
     const QRectF track(2.0,3.5,46.0,20.0);
-    const QColor trackOff=Theme::tint(m_dark?QColor("#4B6070"):QColor("#C2CFD7"));
-    const QColor trackOn=Theme::color("accent",m_dark);
+    const QColor trackOff=Theme::tint(m_dark?QColor("#4B6072"):QColor("#C2CFD7"));
+    const QColor trackOn=m_dark?Theme::mix(Theme::color("accent",true),Theme::color("link",true),.25):Theme::color("accent");
     const qreal t=qBound(0.0,m_position,1.0);
-    const auto mix=[t](int a,int b){return qRound(a+(b-a)*t);};
-    const QColor fill(mix(trackOff.red(),trackOn.red()),mix(trackOff.green(),trackOn.green()),mix(trackOff.blue(),trackOn.blue()));
+    const QColor fill=Theme::mix(trackOff,trackOn,t);
     p.setPen(Qt::NoPen);
-    p.setBrush(hasFocus() && window()->testAttribute(Qt::WA_KeyboardFocusChange)?fill.lighter(m_dark?125:112):fill);
+    const QWidget *owner=qobject_cast<QCheckBox*>(parentWidget());
+    const bool focused=(hasFocus() || (owner && owner->hasFocus())) && window()->testAttribute(Qt::WA_KeyboardFocusChange);
+    p.setBrush(focused?fill.lighter(m_dark?125:112):fill);
     p.drawRoundedRect(track,10,10);
     const qreal cx=12.5+25.0*t;
     p.setPen(QPen(QColor(0,0,0,17),.8));
     p.setBrush(QColor("#FFFFFF"));
-    p.drawEllipse(QRectF(cx-7.5,6,15,15));
+    p.drawEllipse(QRectF(cx-8.1,5.5,16.2,16.2));
 
-}
-
-Splash::Splash(QWidget *parent) : QWidget(parent), m_progress(0)
-{
-    setWindowFlags(Qt::FramelessWindowHint|Qt::SplashScreen);
-    setAttribute(Qt::WA_TranslucentBackground,true);
-    setFixedSize(850,520);
-}
-void Splash::setProgress(int x) { m_progress = x; update(); }
-void Splash::begin()
-{
-    const QRect screen = QApplication::desktop()->availableGeometry(this);
-    move(screen.center()-rect().center());
-    show();
-    QPropertyAnimation *a = new QPropertyAnimation(this,"progress",this);
-    a->setStartValue(0); a->setEndValue(100); a->setDuration(1180);
-    a->setEasingCurve(QEasingCurve::InOutCubic);
-    connect(a,&QPropertyAnimation::finished,this,&Splash::finished);
-    a->start(QAbstractAnimation::DeleteWhenStopped);
-}
-void Splash::paintEvent(QPaintEvent *)
-{
-    QPainter p(this); p.setRenderHint(QPainter::Antialiasing,true);
-    QLinearGradient g(rect().topLeft(),rect().topRight());
-    g.setColorAt(0,Theme::color("heroStart")); g.setColorAt(.6,Theme::color("heroMiddle")); g.setColorAt(1,Theme::color("heroEnd"));
-    p.setPen(Qt::NoPen);p.setBrush(g);p.drawRoundedRect(QRectF(rect()),24,24);
-    {QPainterPath clip;clip.addRoundedRect(QRectF(rect()),24,24);p.save();p.setClipPath(clip);paintWaves(&p,QRectF(0,height()*.45,width(),height()*.55),false,Theme::tint(QColor("#7FE6DA")));paintWaves(&p,QRectF(0,height()*.45,width(),height()*.55),true,Theme::tint(QColor("#7FE6DA")));p.restore();}
-    QPixmap logo(QStringLiteral(":/sdio/assets/tarek-sadek-logo.png"));
-    const qreal dpr=devicePixelRatioF();
-    logo=logo.scaled(qRound(152*dpr),qRound(152*dpr),Qt::KeepAspectRatio,Qt::SmoothTransformation);
-    logo.setDevicePixelRatio(dpr);
-    p.drawPixmap((width()-152)/2,84,logo);
-    QFont title = font(); title.setPixelSize(42); title.setWeight(QFont::Bold);
-    p.setFont(title); p.setPen(QColor("#E8FAFA"));
-    p.drawText(QRect(0,255,width(),65),Qt::AlignCenter,UiLanguage::language()==QStringLiteral("arabic")?QString::fromUtf8("مدير تعريفات الأجهزة"):QStringLiteral("Snappy Driver Installer"));
-    QFont cap = font(); cap.setPixelSize(16); p.setFont(cap);
-    p.setPen(QColor("#E5F8F8"));
-    p.drawText(QRect(0,385,width(),25),Qt::AlignCenter,UiLanguage::text(QStringLiteral("Preparing your workspace...")));
-    const QRect bar(194,436,462,9);
-    p.setPen(Qt::NoPen); p.setBrush(QColor(255,255,255,38)); p.drawRoundedRect(bar,4,4);
-    QLinearGradient progress(bar.topLeft(),bar.topRight());progress.setColorAt(0,Theme::tint(QColor("#5DE8EE")));progress.setColorAt(1,QColor("#4BE3A8"));p.setBrush(progress);
-    p.drawRoundedRect(QRect(bar.x(),bar.y(),qMax(10,bar.width()*m_progress/100),bar.height()),4,4);
-    QFont credit=font();credit.setPixelSize(13);credit.setWeight(QFont::Medium);p.setFont(credit);p.setPen(QColor("#DCF8F3"));p.drawText(QRect(0,467,width(),24),Qt::AlignCenter,UiLanguage::language()==QStringLiteral("arabic")?QString::fromUtf8("تصميم وتطوير الواجهة: طارق صادق · جميع الحقوق محفوظة © 2026"):QStringLiteral("Interface design & development: Tarek Sadek · © 2026"));
 }

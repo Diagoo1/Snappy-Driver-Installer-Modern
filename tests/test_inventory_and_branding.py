@@ -32,11 +32,12 @@ class InventoryAndBrandingTests(unittest.TestCase):
 
     def test_no_simulation_passthrough_in_matching_profile(self):
         window=data('src/main_window.cpp');side=data('src/sidebar.cpp')
-        self.assertIn('m_sidebar->setVisible(index!=4)',window)
+        self.assertIn('m_frame->setMenuShown(index!=4)',window)
         self.assertNotIn('makeButton(4,',data('src/sidebar.cpp'))
         self.assertIn('index==4 && !m_demo && !m_engine->canInstall()',window)
         self.assertIn('m_engine->canInstall()',window)
-        self.assertIn('->setVisible(enabled)',side)
+        # The installation page has no entry in the menu at all.
+        self.assertNotIn('Installation"',side)
         self.assertNotIn('SDIO_MODERN_ENABLE_EXPERIMENTAL_INSTALL',data('SDIO_Modern_Qt.pro'))
         self.assertIn('if($EnableExperimentalInstall)',data('tools/integration/build_native_engine.ps1'))
         self.assertIn('MATCHING-ONLY BUILD',data('src/installation_workspace.cpp'))
@@ -75,6 +76,6 @@ class InventoryAndBrandingTests(unittest.TestCase):
             self.assertIn('src/'+p+'.cpp',data('CMakeLists.txt'))
         self.assertNotIn('QGraphicsDropShadowEffect',data('src/premium_popover.cpp'))
         self.assertIn('WA_TranslucentBackground',data('src/premium_popover.cpp'))
-        self.assertIn('metricCard',data('src/driver_workspace.cpp'))
+        self.assertIn('selectionBar',data('src/driver_workspace.cpp'))
 
 if __name__=='__main__':unittest.main()

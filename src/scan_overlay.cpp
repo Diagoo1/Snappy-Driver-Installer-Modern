@@ -10,7 +10,6 @@
 #include <QResizeEvent>
 #include <QFont>
 #include <QtMath>
-#include <QPainterPath>
 
 ScanOverlay::ScanOverlay(QWidget *parent)
     : QWidget(parent),m_title(new QLabel(this)),
@@ -25,11 +24,10 @@ ScanOverlay::ScanOverlay(QWidget *parent)
     for(QLabel *label : {m_title,m_stage,m_caption}) {
         label->setAlignment(Qt::AlignCenter);
         label->setAttribute(Qt::WA_TransparentForMouseEvents);
-        label->setStyleSheet(QStringLiteral("background:transparent;color:#FFFFFF;"));
     }
-    QFont title(UiFont::family());title.setPixelSize(24);title.setWeight(QFont::Bold);
+    QFont title(UiFont::family());title.setPixelSize(29);title.setWeight(QFont::Bold);
     m_title->setFont(title);
-    QFont stage(UiFont::family());stage.setPixelSize(14);
+    QFont stage(UiFont::family());stage.setPixelSize(16);
     m_stage->setFont(stage);
     QFont small(UiFont::family());small.setPixelSize(12);
     m_caption->setFont(small);
@@ -60,6 +58,8 @@ void ScanOverlay::start(const QString &message,bool reducedMotion)
     m_active=true;m_reducedMotion=reducedMotion;m_frame=0;
     const bool arabic=UiLanguage::language()==QStringLiteral("arabic");
     m_caption->setText(arabic?QString::fromUtf8("مدير تعريفات الأجهزة | واجهة طارق صادق"):QStringLiteral("Snappy Driver Installer | UI: Tarek Sadek"));
+    const QString ink=QStringLiteral("background:transparent;color:%1;").arg(Theme::color("text",Theme::isDark(this)).name());
+    for(QLabel *label:{m_title,m_stage,m_caption})label->setStyleSheet(ink);
     m_title->setText(arabic?QString::fromUtf8("جارٍ فحص الجهاز والتعريفات"):QStringLiteral("Scanning devices & offline indexes"));
     m_stage->setText(UiLanguage::text(message));
     setGeometry(parentWidget()->rect());
@@ -107,14 +107,9 @@ void ScanOverlay::paintEvent(QPaintEvent *)
 {
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing);
-    // Clip against the actual outer window, not four new inner corners. Inner
-    // rounding exposes white page wedges beneath the busy cover.
-    const QPoint origin=mapTo(window(),QPoint(0,0));
-    const QRectF windowBounds=QRectF(window()->rect()).translated(-origin.x(),-origin.y());
-    const qreal windowRadius=window()->isMaximized()?0:20;
-    QPainterPath clip;clip.addRoundedRect(windowBounds,windowRadius,windowRadius);p.setClipPath(clip);
     if(!m_snapshot.isNull())p.drawPixmap(rect(),m_snapshot);
-    p.fillRect(rect(),QColor(5,22,35,177));
+    // The page stays visible through a veil in its own colour.
+    const bool dark=Theme::isDark(this);QColor veil=Theme::color("background",dark);veil.setAlpha(205);p.fillRect(rect(),veil);
     p.setRenderHint(QPainter::Antialiasing,true);
     const QPointF center(width()/2.0,height()/2.0-38.0);
     const qreal radius=34.0;
@@ -124,7 +119,7 @@ void ScanOverlay::paintEvent(QPaintEvent *)
         const QPointF spot(center.x()+radius*qCos(angle),center.y()+radius*qSin(angle));
         const int opacity=qBound(65,240-i*29,255);
         p.setPen(Qt::NoPen);
-        p.setBrush(QColor(118,239,231,opacity));
+        QColor dot=Theme::color("link",dark);dot.setAlpha(opacity);p.setBrush(dot);
         const qreal r=3.1+(5-i)*0.17;
         p.drawEllipse(spot,r,r);
     }

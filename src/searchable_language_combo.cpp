@@ -48,8 +48,9 @@ const int rowHeight=40;
 }
 SearchableLanguageCombo::SearchableLanguageCombo(QWidget *parent)
     : QComboBox(parent),m_popup(new RoundedPanel(this)),
-      m_filter(new QLineEdit(m_popup)),m_list(new QListWidget(m_popup))
+      m_filter(new QLineEdit(m_popup)),m_list(new QListWidget(m_popup)),m_link(new DropLink(this))
 {
+    m_link->setPanel(m_popup);
     setProperty("projectCombo",true);setAttribute(Qt::WA_Hover);
     m_popup->setWindowFlags(Qt::Popup|Qt::FramelessWindowHint|Qt::NoDropShadowWindowHint);
     m_popup->setObjectName(QStringLiteral("languagePopup"));
@@ -91,8 +92,12 @@ void SearchableLanguageCombo::choose(QListWidgetItem *item)
 {
     if(!item || !(item->flags()&Qt::ItemIsEnabled))return;
     const int index=item->data(Qt::UserRole).toInt();
-    if(index>=0 && index<count())setCurrentIndex(index);
+    if(index<0 || index>=count())return;
+    setCurrentIndex(index);
     hidePopup();
+    // A custom popup must preserve QComboBox's user-activation contract.
+    // Close it first: an activation handler may rebuild/delete this combo.
+    emit activated(index);
 }
 void SearchableLanguageCombo::showPopup()
 {
@@ -123,13 +128,10 @@ void SearchableLanguageCombo::showPopup()
     if(pos.y()+h>screen.bottom())pos.setY(mapToGlobal(QPoint(0,-gap-h+gutter.bottom())).y());
     pos.setY(qMax(screen.top(),pos.y()));pos.setX(qBound(screen.left(),pos.x(),qMax(screen.left(),screen.right()-w)));
     m_popup->setGeometry(QRect(pos,QSize(w,h)));
+    fadeInPanel(m_popup);
     m_popup->show();m_popup->raise();
     if(m_filter->isVisible())m_filter->setFocus(Qt::PopupFocusReason);else m_list->setFocus(Qt::PopupFocusReason);
     if(m_list->currentItem())m_list->scrollToItem(m_list->currentItem(),QAbstractItemView::EnsureVisible);
-    if(!qApp->property("reduceMotion").toBool()){
-        QPropertyAnimation *fade=new QPropertyAnimation(m_popup,"windowOpacity",m_popup);
-        fade->setDuration(160);fade->setStartValue(.0);fade->setEndValue(1.0);fade->start(QAbstractAnimation::DeleteWhenStopped);
-    }
 }
 void SearchableLanguageCombo::hidePopup()
 {
@@ -138,7 +140,7 @@ void SearchableLanguageCombo::hidePopup()
 
 void SearchableLanguageCombo::paintEvent(QPaintEvent*)
 {
-    paintDropField(this,underMouse() || m_popup->isVisible());
+    paintDropField(this,underMouse() || m_popup->isVisible(),m_link->turn());
     QPainter p(this);const bool rtl=layoutDirection()==Qt::RightToLeft;p.setFont(faceFor(currentText(),font()));
     p.setPen(Theme::color(isEnabled()?"text":"muted",Theme::isDark(this)));
     const QRect area=rect().adjusted(rtl?34:14,0,rtl?-14:-34,0);

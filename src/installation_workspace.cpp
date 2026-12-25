@@ -4,6 +4,7 @@
 #include "appearance.h"
 #include "theme.h"
 #include "ui_font.h"
+#include "page_parts.h"
 #include <QPainterPath>
 #include <QResizeEvent>
 #include <QListWidget>
@@ -81,65 +82,34 @@ InstallationWorkspace::InstallationWorkspace(QWidget *parent)
 {
     m_duration=0;m_clockRunning=false;m_queue=0;m_clockTimer=new QTimer(this);m_clockTimer->setInterval(1000);connect(m_clockTimer,&QTimer::timeout,this,&InstallationWorkspace::updateTimes);
     setObjectName(QStringLiteral("page"));
-    QVBoxLayout *outer=new QVBoxLayout(this);
-    outer->setContentsMargins(24,20,24,20);
-    outer->setSpacing(12);
+    QVBoxLayout *box;QWidget *body=shellui::pageBody(this,&box);box->setContentsMargins(28,6,28,16);box->setSpacing(12);
+    m_title=textLabel(QStringLiteral("Installation progress"),"pageTitle",body);m_title->hide();
+    m_badge=textLabel(QStringLiteral("INSTALLATION LOCKED IN SCAN BUILD"),"simulationBadge",body);m_badge->hide();
 
-    QHBoxLayout *top=new QHBoxLayout();
-    QVBoxLayout *titles=new QVBoxLayout();titles->setSpacing(4);
-    m_title=textLabel(QStringLiteral("Installation progress"),"pageTitle",this);
-    m_sub=textLabel(QStringLiteral("One-screen operation center"),"subText",this);
-    titles->addWidget(m_title);titles->addWidget(m_sub);
-    top->addLayout(titles,1);
-    m_badge=textLabel(QStringLiteral("INSTALLATION LOCKED IN SCAN BUILD"),"simulationBadge",this);
-    m_badge->setWordWrap(false);
-    m_badge->hide();
-    top->addWidget(m_badge);
-    outer->addLayout(top);
+    // The large lit card: the computer, what happens now, and how far it is.
+    shellui::HomeTile *hero=new shellui::HomeTile(body);hero->setObjectName(QStringLiteral("installationHero"));m_hero=hero;
+    QVBoxLayout *inside=new QVBoxLayout(hero);inside->setContentsMargins(34,22,34,24);inside->setSpacing(6);inside->addStretch(1);
+    m_art=new shellui::LaptopArt(hero);inside->addWidget(m_art,8);inside->addSpacing(6);
+    m_stage=textLabel(QStringLiteral("Ready for native installation when validated"),"installationHeading",hero);
+    m_summary=textLabel(QStringLiteral("No tasks scheduled"),"installationText",hero);
+    m_elapsed=textLabel(QString(),"installationElapsed",hero);
+    for(QLabel *line:{m_stage,m_summary,m_elapsed})line->setAlignment(Qt::AlignCenter);
+    inside->addWidget(m_stage);inside->addWidget(m_summary);inside->addSpacing(8);
+    m_progress=new RoundedActivityBar(hero);m_progress->setObjectName(QStringLiteral("installationProgress"));m_progress->setProperty("heroProgress",true);
+    m_progress->setRange(0,100);m_progress->setValue(0);m_progress->setTextVisible(true);m_progress->setFormat(QStringLiteral("%p%"));m_progress->setFixedHeight(28);m_progress->setMaximumWidth(620);
+    QHBoxLayout *middle=new QHBoxLayout;middle->addStretch(1);middle->addWidget(m_progress,1000);middle->addStretch(1);inside->addLayout(middle);
+    inside->addWidget(m_elapsed);inside->addSpacing(8);
+    m_stop=new shellui::HeroButton(QStringLiteral("Stop demo"),hero);m_stop->setObjectName(QStringLiteral("installationStop"));m_stop->setFixedHeight(46);m_stop->setMinimumWidth(240);m_stop->setVisible(false);
+    inside->addWidget(m_stop,0,Qt::AlignHCenter);inside->addStretch(1);box->addWidget(hero,1);updateTimes();
 
-    QWidget *mainProgress=new AccentCard(this);
-    mainProgress->setObjectName(QStringLiteral("installationHero"));
-    QVBoxLayout *mp=new QVBoxLayout(mainProgress);
-    mp->setContentsMargins(23,18,23,18);mp->setSpacing(10);
-    m_stage=textLabel(QStringLiteral("Ready for native installation when validated"),"sectionTitle",mainProgress);
-    m_stage->setStyleSheet(QStringLiteral("color:white;background:transparent;font-size:20px;font-weight:700;"));
-    mp->addWidget(m_stage);
-    m_progress=new QProgressBar(mainProgress);
-    m_progress->setObjectName(QStringLiteral("mainProgress"));
-    m_progress->setRange(0,100);m_progress->setValue(0);
-    m_progress->setTextVisible(true);m_progress->setFormat(QStringLiteral("%p%"));
-    m_progress->setMinimumHeight(21);
-    mp->addWidget(m_progress);
-    m_summary=textLabel(QStringLiteral("No tasks scheduled"),"subText",mainProgress);
-    m_summary->setStyleSheet(QStringLiteral("color:#D4F1F0;background:transparent;font-size:13px;"));
-    QHBoxLayout *progressFooter=new QHBoxLayout;progressFooter->addWidget(m_summary,1);
-    m_elapsed=textLabel(QString(),"installationElapsed",mainProgress);m_elapsed->setWordWrap(false);m_elapsed->setStyleSheet(QStringLiteral("color:#D4F1F0;background:transparent;font-size:13px;font-weight:500;"));progressFooter->addWidget(m_elapsed);mp->addLayout(progressFooter);updateTimes();
-    outer->addWidget(mainProgress);
+    QHBoxLayout *stages=new QHBoxLayout;stages->setSpacing(12);
+    for(int i=0;i<4;++i){shellui::StageStep *step=new shellui::StageStep(i+1,QString(),QStringList(),body);m_steps.append(step);stages->addWidget(step,1);}
+    box->addLayout(stages);
 
-    QHBoxLayout *center=new QHBoxLayout();center->setSpacing(12);
-    QWidget *milestones=new SurfaceCard(this);
-    milestones->setObjectName(QStringLiteral("softSurface"));
-    milestones->setMinimumWidth(218);
-    milestones->setMaximumWidth(300);
-    QVBoxLayout *steps=new QVBoxLayout(milestones);
-    steps->setContentsMargins(16,16,16,16);steps->setSpacing(8);
-    steps->addWidget(textLabel(QStringLiteral("PROCESS STAGES"),"detailHeading",milestones));
-    m_stepRestore=textLabel(QStringLiteral("01  Restore point"),"stageItem",milestones);
-    m_stepPrep=textLabel(QStringLiteral("02  Preparing"),"stageItem",milestones);
-    m_stepInstall=textLabel(QStringLiteral("03  Installing drivers"),"stageItem",milestones);
-    m_stepFinish=textLabel(QStringLiteral("04  Finalizing"),"stageItem",milestones);
-    steps->addWidget(m_stepRestore);steps->addWidget(m_stepPrep);
-    steps->addWidget(m_stepInstall);steps->addWidget(m_stepFinish);
-    steps->addStretch(1);
-    m_tip=textLabel(QStringLiteral("Matching-only builds cannot modify Windows drivers. Real installation requires a separately validated installation build."),"mutedText",milestones);
-    steps->addWidget(m_tip);
-    center->addWidget(milestones);
+    m_complete=textLabel(QStringLiteral("No changes are made to Windows."),"installNotice",body);box->addWidget(m_complete);
+    m_after=new QWidget(body);QHBoxLayout *bottom=new QHBoxLayout(m_after);bottom->setContentsMargins(0,0,0,0);bottom->setSpacing(10);bottom->addStretch(1);box->addWidget(m_after);
 
-    QWidget *operations=new SurfaceCard(this);
-    operations->setObjectName(QStringLiteral("softSurface"));
-    QVBoxLayout *olist=new QVBoxLayout(operations);
-    olist->setContentsMargins(14,16,14,14);olist->setSpacing(9);
-    olist->addWidget(textLabel(QStringLiteral("INSTALLATION ITEMS"),"detailHeading",operations));
+    SurfaceCard *operations=new SurfaceCard(body);QVBoxLayout *list=new QVBoxLayout(operations);list->setContentsMargins(12,12,12,8);
     m_queue=new InstallationTree(operations);
     m_queue->setObjectName(QStringLiteral("installQueue"));
     m_queue->setItemDelegate(new InstallationStatusDelegate(m_queue));
@@ -157,24 +127,15 @@ InstallationWorkspace::InstallationWorkspace(QWidget *parent)
     m_queue->header()->setSectionResizeMode(2,QHeaderView::Fixed);m_queue->header()->resizeSection(2,110);
     m_queue->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
     m_queue->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    olist->addWidget(m_queue,1);
-    center->addWidget(operations,1);
-    outer->addLayout(center,1);
-
-    QHBoxLayout *bottom=new QHBoxLayout();
-    m_complete=textLabel(QStringLiteral("No changes are made to Windows."),"demoText",this);
-    m_complete->setObjectName(QStringLiteral("installNotice"));
-    bottom->addWidget(m_complete,1);
-    m_stop=new ActionButton(QStringLiteral("Stop demo"),this);
-    m_stop->setObjectName(QStringLiteral("outlineButton"));
-    m_stop->setVisible(false);
-    bottom->addWidget(m_stop);
-    m_restoreHelp=new ActionButton(UiLanguage::text(QStringLiteral("System Protection"),QString::fromUtf8("حماية النظام")),this);m_restoreHelp->setObjectName(QStringLiteral("restoreHelp"));m_restoreHelp->hide();bottom->addWidget(m_restoreHelp);connect(m_restoreHelp,&QPushButton::clicked,this,&InstallationWorkspace::systemProtectionRequested);
-    m_driverRestore=new ActionButton(UiLanguage::text(QStringLiteral("Restore previous drivers"),QString::fromUtf8("استرجاع التعريفات السابقة")),this);m_driverRestore->setObjectName(QStringLiteral("driverRestoreButton"));m_driverRestore->hide();bottom->addWidget(m_driverRestore);connect(m_driverRestore,&QPushButton::clicked,this,&InstallationWorkspace::driverRestoreRequested);
-    m_back=new ActionButton(QStringLiteral("Back to drivers"),this);
+    m_queue->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff); // the page scrolls
+    list->addWidget(m_queue);box->addWidget(operations);
+    m_tip=textLabel(QStringLiteral("Matching-only builds cannot modify Windows drivers. Real installation requires a separately validated installation build."),"mutedText",body);box->addWidget(m_tip);
+    m_restoreHelp=new ActionButton(UiLanguage::text(QStringLiteral("System Protection"),QString::fromUtf8("حماية النظام")),m_after);m_restoreHelp->setObjectName(QStringLiteral("restoreHelp"));m_restoreHelp->hide();bottom->addWidget(m_restoreHelp);connect(m_restoreHelp,&QPushButton::clicked,this,&InstallationWorkspace::systemProtectionRequested);
+    m_driverRestore=new ActionButton(UiLanguage::text(QStringLiteral("Restore previous drivers"),QString::fromUtf8("استرجاع التعريفات السابقة")),m_after);m_driverRestore->setObjectName(QStringLiteral("driverRestoreButton"));m_driverRestore->hide();bottom->addWidget(m_driverRestore);connect(m_driverRestore,&QPushButton::clicked,this,&InstallationWorkspace::driverRestoreRequested);
+    m_back=new ActionButton(QStringLiteral("Back to drivers"),m_after);
     m_back->setObjectName(QStringLiteral("primaryButton"));
     bottom->addWidget(m_back);
-    outer->addLayout(bottom);
+    nameSteps();fitQueue();restyle();
     connect(m_back,&QPushButton::clicked,this,&InstallationWorkspace::backRequested);
     connect(m_stop,&QPushButton::clicked,this,[this](){
         if(m_live){m_stop->setEnabled(false);m_stop->setText(QStringLiteral("Waiting for current driver..."));emit stopRequested();}
@@ -182,6 +143,39 @@ InstallationWorkspace::InstallationWorkspace(QWidget *parent)
     });
     m_timer->setInterval(85);
     connect(m_timer,&QTimer::timeout,this,&InstallationWorkspace::step);
+}
+
+// ---- What the page shows of the state ----
+void InstallationWorkspace::restyle()
+{
+    const bool dark=Theme::isDark(this);
+    auto ink=[&](QLabel *line,int size,bool strong){line->setStyleSheet(QStringLiteral("background:transparent;color:%1;font-size:%2px;font-weight:%3;").arg((strong?Theme::stageInk(dark):Theme::stageNote(dark)).name()).arg(size).arg(strong?700:400));};
+    ink(m_stage,28,true);ink(m_summary,15,false);ink(m_elapsed,13,false);
+    m_stop->setIcon(VectorIcons::icon(QStringLiteral("close"),Theme::modern()?Theme::stageInk(dark):Theme::color("link",dark),20));
+}
+void InstallationWorkspace::nameSteps()
+{
+    auto t=[](const char *en,const char *ar){return UiLanguage::text(QString::fromUtf8(en),QString::fromUtf8(ar));};
+    const QString names[]={t("Restore point","نقطة الاستعادة"),t("Extract and verify","فك الضغط والتحقق"),t("Install drivers","تثبيت التعريفات"),t("Results","النتائج")};
+    const QStringList states=QStringList()<<t("Waiting","بانتظار الدور")<<t("Working…","جارٍ العمل…")<<t("Done","تم")<<t("Skipped","تم التخطي")<<t("Failed","فشل");
+    for(int i=0;i<4;++i)static_cast<shellui::StageStep*>(m_steps[i])->say(names[i],states);
+}
+// The stages before the current one are done; "failed" names the one that went wrong.
+void InstallationWorkspace::showStage(int current,bool finished,int failed)
+{
+    m_currentStage=current;m_after->setVisible(!m_active);
+    for(int i=0;i<4;++i){
+        shellui::StageStep::State state=i<current || (finished && i==current)?shellui::StageStep::Done:i==current?shellui::StageStep::Active:shellui::StageStep::Waiting;
+        if(i==0 && !m_hasRestore && current>=0)state=shellui::StageStep::Skipped;
+        if(i==failed)state=shellui::StageStep::Failed;
+        static_cast<shellui::StageStep*>(m_steps[i])->setState(state);m_steps[i]->setObjectName(i==current?QStringLiteral("activeStage"):QStringLiteral("stageItem"));
+    }
+}
+void InstallationWorkspace::fitQueue(){m_queue->setFixedHeight(m_queue->header()->height()+qMax(1,m_queue->topLevelItemCount())*51+12);}
+void InstallationWorkspace::showOutcome(bool good)
+{
+    shellui::LaptopArt *art=static_cast<shellui::LaptopArt*>(m_art);
+    art->finish(0,true);if(!good)art->mark(QStringLiteral("alert"),QColor("#F2B04C"));
 }
 
 void InstallationWorkspace::beginDemo(const QStringList &drivers,bool restorePoint,bool rebootAfter)
@@ -212,7 +206,7 @@ void InstallationWorkspace::beginDemo(const QStringList &drivers,bool restorePoi
     m_stop->setVisible(true);
     m_stage->setText(QStringLiteral("Simulating installation flow..."));
     m_complete->setText(QStringLiteral("DEMO: no restore point, install, download or reboot is performed."));
-    startTiming();updateProgress();
+    fitQueue();static_cast<shellui::LaptopArt*>(m_art)->run();startTiming();updateProgress();
     emit activeChanged(true);
     m_timer->start();
 }
@@ -229,6 +223,7 @@ void InstallationWorkspace::step()
         m_stage->setText(QStringLiteral("Preview complete — no system changes"));
         m_complete->setText(m_reboot?QStringLiteral("DEMO COMPLETE · A real install would now request reboot confirmation."):
                                       QStringLiteral("DEMO COMPLETE · No Windows drivers were changed."));
+        showStage(3,true);showOutcome(true);
         emit activeChanged(false);
         emit simulationFinished(m_reboot);
     }
@@ -253,20 +248,12 @@ void InstallationWorkspace::updateProgress()
         .arg(completed).arg(total));
     const int stage=m_percent<18 && m_hasRestore?0:(m_percent<30?1:(m_percent<95?2:3));
     if(stage!=m_currentStage){
-        m_currentStage=stage;
         const QString stageText=stage==0?QStringLiteral("Creating restore point — SIMULATION"):
                  (stage==1?QStringLiteral("Preparing installation — SIMULATION"):
                   (stage==2?QStringLiteral("Installing queued drivers — SIMULATION"):
                             QStringLiteral("Finalizing — SIMULATION")));
         m_stage->setText(stageText);
-        m_stepRestore->setText(m_hasRestore?QStringLiteral("01  Restore point"):
-                             QStringLiteral("01  Restore point (skipped)"));
-        QLabel *labels[]={m_stepRestore,m_stepPrep,m_stepInstall,m_stepFinish};
-        for(int i=0;i<4;++i){
-            labels[i]->setObjectName(i==stage?QStringLiteral("activeStage"):QStringLiteral("stageItem"));
-            labels[i]->style()->unpolish(labels[i]);
-            labels[i]->style()->polish(labels[i]);
-        }
+        showStage(stage);
     }
 }
 void InstallationWorkspace::stopDemo()
@@ -274,7 +261,7 @@ void InstallationWorkspace::stopDemo()
     if(!m_active || m_live)return;
     m_timer->stop();stopTiming();m_active=false;
     m_back->setEnabled(true);m_stop->setVisible(false);
-    m_stage->setText(QStringLiteral("Simulation stopped"));
+    m_stage->setText(QStringLiteral("Simulation stopped"));m_after->show();showOutcome(false);
     m_complete->setText(QStringLiteral("No driver changes were performed."));
     emit activeChanged(false);
 }
@@ -284,7 +271,7 @@ void InstallationWorkspace::setArabic(bool arabic)
     m_queue->setHeaderLabels(QStringList()<<UiLanguage::text(QStringLiteral("Drivers"))<<UiLanguage::text(QStringLiteral("Status"))<<UiLanguage::text(QStringLiteral("Elapsed"),QString::fromUtf8("المنقضي")));
     updateTimes();
     m_title->setText(arabic?QString::fromUtf8("متابعة التثبيت"):QStringLiteral("Installation progress"));
-    m_sub->setText(arabic?QString::fromUtf8("مراحل العملية والعناصر في شاشة واحدة"):QStringLiteral("One-screen operation center"));
+    nameSteps();
     m_back->setText(arabic?QString::fromUtf8("العودة للتعريفات"):QStringLiteral("Back to drivers"));
     if(m_live){m_stop->setText(arabic?QString::fromUtf8("التوقف بعد التعريف الحالي"):QStringLiteral("Stop after current"));return;}
     m_stop->setText(arabic?QString::fromUtf8("إيقاف المحاكاة"):QStringLiteral("Stop demo"));
@@ -310,9 +297,7 @@ void InstallationWorkspace::beginNative(const QStringList &names,const QStringLi
         row->setData(0,Qt::UserRole,ids.at(i));row->setData(0,Qt::UserRole+10,names.at(i).startsWith(UiLanguage::text(QStringLiteral("Reinstall"),QString::fromUtf8("إعادة تثبيت"))+QStringLiteral(" · ")));row->setSizeHint(0,QSize(0,51));
         row->setIcon(0,VectorIcons::icon(QStringLiteral("chip"),QColor("#16A9AD"),18));
     }
-    m_stepRestore->setText(restore?QStringLiteral("01  Restore point"):QStringLiteral("01  Restore point (skipped)"));
-    m_stepPrep->setText(QStringLiteral("02  Validation & extraction"));m_stepInstall->setText(QStringLiteral("03  Installing drivers"));m_stepFinish->setText(QStringLiteral("04  Results"));
-    m_currentStage=-1;
+    showStage(-1);fitQueue();static_cast<shellui::LaptopArt*>(m_art)->run();
     m_items=names;m_back->setEnabled(false);m_stop->setVisible(true);m_stop->setEnabled(true);m_stop->setText(QStringLiteral("Stop after current"));
     m_progress->setRange(0,names.size());m_progress->setValue(0);m_progress->setFormat(QChar(0x202a)+QStringLiteral("%v / %m")+QChar(0x202c));
     m_stage->setText(QStringLiteral("Validating selected candidates and local packages"));
@@ -324,8 +309,7 @@ void InstallationWorkspace::applyNativeEvent(const sdiomodern::Event &e)
     if(!m_live || !m_active)return;
     m_stage->setText(QString::fromStdWString(e.message));
     const int stage=e.stage==sdiomodern::Stage::RestorePoint?0:(e.stage==sdiomodern::Stage::Install?2:(e.stage==sdiomodern::Stage::Finished?3:1));
-    m_currentStage=stage;QLabel *steps[]={m_stepRestore,m_stepPrep,m_stepInstall,m_stepFinish};
-    for(int i=0;i<4;++i){steps[i]->setObjectName(i==stage?QStringLiteral("activeStage"):QStringLiteral("stageItem"));steps[i]->style()->unpolish(steps[i]);steps[i]->style()->polish(steps[i]);}
+    showStage(stage);
     const int total=static_cast<int>(e.total);
     if(total>0){m_progress->setRange(0,total);m_progress->setValue(static_cast<int>(e.done));}
     const QString id=QString::fromStdWString(e.deviceId);
@@ -357,8 +341,9 @@ void InstallationWorkspace::finishNative(const sdiomodern::InstallReport &report
     for(int j=0;j<m_queue->topLevelItemCount();++j){QTreeWidgetItem *row=m_queue->topLevelItem(j);
         if(row->data(1,Qt::UserRole+4).toString()==QStringLiteral("Pending")){queueStatus(row,QStringLiteral("Not started"));++skipped;}}
     stopTiming();m_active=false;m_live=false;m_stop->setVisible(false);m_back->setEnabled(true);
-    const int finalStage=report.restoreFailed && !report.error.empty()?0:3;
-    QLabel *steps[]={m_stepRestore,m_stepPrep,m_stepInstall,m_stepFinish};for(int i=0;i<4;++i){steps[i]->setObjectName(i==finalStage?QStringLiteral("activeStage"):QStringLiteral("stageItem"));steps[i]->style()->unpolish(steps[i]);steps[i]->style()->polish(steps[i]);}
+    const bool blocked=report.restoreFailed && !report.error.empty(),clean=!failed && report.error.empty() && !report.cancelled;
+    if(blocked)showStage(0,false,0);else showStage(3,true,failed?2:-1);
+    showOutcome(clean);
     m_stage->setText(report.cancelled?QStringLiteral("Stopped safely after the active operation"):
       (failed || !report.error.empty()?QStringLiteral("Completed with errors"):QStringLiteral("Native installation finished")));
     m_summary->setText(QStringLiteral("Installed: %1 | Failed: %2 | Not installed: %3").arg(ok).arg(failed).arg(skipped));
@@ -375,7 +360,7 @@ void InstallationWorkspace::finishNative(const sdiomodern::InstallReport &report
 void InstallationWorkspace::offerDriverRestore(bool available){m_driverRestore->setVisible(available && !m_active);}
 void InstallationWorkspace::failNative(const QString &reason)
 {
-    if(!m_live)return;stopTiming();m_active=false;m_live=false;m_stop->setVisible(false);m_back->setEnabled(true);
+    if(!m_live)return;stopTiming();m_active=false;m_live=false;showStage(qMax(0,m_currentStage),false,qMax(0,m_currentStage));showOutcome(false);m_stop->setVisible(false);m_back->setEnabled(true);
     m_stage->setText(UiLanguage::text(QStringLiteral("Installation needs attention"),QString::fromUtf8("التثبيت يحتاج مراجعة")));m_complete->setText(reason);m_complete->setProperty("tone",QStringLiteral("error"));m_complete->style()->unpolish(m_complete);m_complete->style()->polish(m_complete);
     for(int i=0;i<m_queue->topLevelItemCount();++i){QTreeWidgetItem *row=m_queue->topLevelItem(i);
         if(row->data(1,Qt::UserRole+4).toString()==QStringLiteral("Pending"))queueStatus(row,QStringLiteral("Not started"));}

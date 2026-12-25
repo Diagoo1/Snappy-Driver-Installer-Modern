@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.23.14 Beta
+
+- Bring the interface of DriverPack Modern to this application: a tinted page header with line drawings, rounded tabs, one row of device-type tiles, an opening scene and calmer motion. The name, logo, features and original blue and green stay.
+- Offer four looks: Light and Dark with neutral pages, and Modern Color, light or dark, which carries the application color.
+- Give the head of every group its own tone, so it is clearly separate from the page in every look.
+- Keep the program name readable on the light window frame, and start the search hint on the correct side for left-to-right languages.
+- Stop pages from repainting while nothing changes; an idle window no longer uses the processor.
+- Translate the new screens in the other 38 languages. Some older texts there are still in English.
+- Add a project website with a comparison, a gallery and a getting-started guide.
+
 ## 0.23.13 Beta
 
 - Start the torrent download at once when the website does not hold a driver pack. The application used to ask the website twice for every block first, which delayed large SDIO packs with no visible progress.

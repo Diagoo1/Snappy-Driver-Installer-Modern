@@ -671,5 +671,15 @@
   "app x -y \"": "app x -y \"",
   "bytes %1-%2/%3": "bytes %1-%2/%3",
   "trusted platform module": "وحدة النظام الأساسي الموثوق (TPM)",
-  "~MHz": "~MHz"
+  "~MHz": "~MHz",
+  "Another Windows version": "إصدار ويندوز آخر",
+  "Demo simulation only.": "محاكاة توضيحية فقط.",
+  "Devices: %1": "الأجهزة: %1",
+  "Language and window": "اللغة والنافذة",
+  "Library updates": "تحديثات المكتبة",
+  "Look and colors": "المظهر والألوان",
+  "Selected drivers: %1": "التعريفات المحددة: %1",
+  "The source does not hold %1 (HTTP %2).": "المصدر لا يحتوي على %1 ‏(HTTP %2).",
+  "View options": "خيارات العرض",
+  "You review everything once more before it starts.": "ستراجع كل شيء مرة أخرى قبل البدء."
 }

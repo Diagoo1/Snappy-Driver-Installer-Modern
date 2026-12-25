@@ -27,10 +27,15 @@ def collect():
     for path in paths:
         if path.name in {'theme.cpp','theme_pack.cpp','vector_icons.cpp','legacy_script.cpp','legacy_runtime.cpp'}:continue
         text=path.read_text(encoding='utf-8-sig')
-        for match in re.finditer(r'\b(?:t|tr|trText|translatedLabel|translatedButton)\s*\(\s*('+STRING+r')\s*,\s*('+STRING+r')',text):
+        for match in re.finditer(r'\b(?:t|tr|trText|translatedLabel|translatedButton|translatedBand|category)\s*\(\s*('+STRING+r')\s*,\s*('+STRING+r')',text):
             try:en,ar=decode(match[1]),decode(match[2])
             except ValueError:continue
             if visible(en):messages.add(en);arabic[en]=ar;sources.setdefault(en,[]).append(str(path.relative_to(ROOT)))
+        # Tables of captions: {"key","English","Arabic"}.
+        for match in re.finditer(r'\{\s*'+STRING+r'\s*,\s*('+STRING+r')\s*,\s*('+STRING+r')\s*\}',text):
+            try:en,ar=decode(match[1]),decode(match[2])
+            except ValueError:continue
+            if visible(en) and re.search('[\u0600-\u06ff]',ar):messages.add(en);arabic[en]=ar;sources.setdefault(en,[]).append(str(path.relative_to(ROOT)))
         for expression in (r'(?:QStringLiteral|QString::fromUtf8|QString::fromLatin1)\(\s*'+CONCAT+r'\)',r'(?:runtime_error|fail|rejectPlan)\(\s*'+CONCAT+r'\)',r'L('+STRING+r')'):
             for match in re.finditer(expression,text):
                 try:value=decode(match[1])
@@ -39,6 +44,7 @@ def collect():
     # These short states and common dialog verbs are intentionally translated.
     messages.update(('Classic Teal','Snappy Driver Installer','Tarek Sadek','Installed','Missing','Upgrade','Downgrade','Invalid','Ignored','Cancel','Close','Continue','Apply','Browse...','Yes','No','Automatic','Unlimited','Download','Pause','Stop','Resume','Settings','About','Drivers','Diagnostics','Recommended'))
     messages.update(('Made with','by','Love'))
+    messages.update(json.loads((ROOT/'tools/i18n/screen_translations.json').read_text(encoding='utf-8'))['keys'])
     messages.update(('Undo','Redo','Cut','Copy','Paste','Delete'))
     maintained=ROOT/'tools/i18n/arabic_overrides.json'
     if maintained.exists():arabic.update(json.loads(maintained.read_text(encoding='utf-8')))

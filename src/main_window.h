@@ -4,6 +4,9 @@
 #include <QWidget>
 #include <QVector>
 #include <QMap>
+#include <QPair>
+#include <QElapsedTimer>
+#include <QJsonObject>
 #include "device_types.h"
 #include "online_packages.h"
 #include "../native/origin_api.h"
@@ -26,7 +29,12 @@ class ToggleSwitch;
 class ToolsDrawer;
 class QResizeEvent;
 class ScanOverlay;
-class QElapsedTimer;
+class QVBoxLayout;
+class QTabWidget;
+class QCheckBox;
+class ShellFrame;
+class OpeningPage;
+class AccentPicker;
 
 class MainWindow : public QWidget
 {
@@ -35,6 +43,8 @@ public:
     explicit MainWindow(bool demo,QWidget *parent=0);
     ~MainWindow();
     void beginScan();
+    // Shows the opening scene until the first scan has its result.
+    void startOpening();
 
 protected:
     void dragEnterEvent(class QDragEnterEvent*) Q_DECL_OVERRIDE;
@@ -42,7 +52,6 @@ protected:
     void closeEvent(QCloseEvent *event) Q_DECL_OVERRIDE;
     void resizeEvent(QResizeEvent *event) Q_DECL_OVERRIDE;
     void changeEvent(QEvent *event) Q_DECL_OVERRIDE;
-    void paintEvent(QPaintEvent *event) Q_DECL_OVERRIDE;
 #ifdef Q_OS_WIN
     bool nativeEvent(const QByteArray &eventType,void *message,long *result) Q_DECL_OVERRIDE;
 #endif
@@ -66,7 +75,6 @@ private slots:
     void onNativeFinished(const sdiomodern::InstallReport &report);
     void onEngineError(const QString &reason);
     void updateLanguage(int index);
-    void updateDark(bool enabled);
     void refreshSystemTheme();
     void updateReduceMotion(bool enabled);
 
@@ -74,7 +82,7 @@ private:
     void checkLibraryUpdates();
     void evaluateLibrarySchedule(bool startup=false);
     QString updateLibraryFamily()const;
-    QWidget *createLibraryUpdateSettings();
+    void createLibraryUpdateSettings(QVBoxLayout *root,QWidget *body);
     void refreshLibraryNotice();
     QStringList matchingPackages()const;
     void openOnlinePackages(const QString &package=QString(),bool forceRefresh=false);
@@ -85,8 +93,7 @@ private:
     QWidget *createSettings();
     QWidget *createAbout();
     QWidget *newPage();
-    void addDiagnosticCard(class QGridLayout *layout,int row,int col,const QString &icon,
-                           const QString &label,const QString &key);
+    void addDiagnosticRow(QVBoxLayout *rows,const char *caption,const QString &key);
     void updateDiagnostics();
     void translateDiagnostics();
     void renderDiagnostics();
@@ -96,6 +103,7 @@ private:
     void saveSettings();
     QString t(const char *english,const char *arabic) const;
     QLabel *translatedLabel(const char *english,const char *arabic,const char *role,QWidget *parent);
+    QPushButton *translatedBand(const char *english,const char *arabic,const char *symbol,bool prominent,QWidget *parent);
     QPushButton *translatedButton(const char *english,const char *arabic,const char *role,QWidget *parent);
     QString regValue(const QString &path,const QString &value) const;
     QString firstByClass(const QString &needle) const;
@@ -119,7 +127,7 @@ private:
     DriverWorkspace *m_drivers;
     InstallationWorkspace *m_installation;
     QLabel *m_diagnosticsTitle,*m_diagnosticsSubtitle,*m_offlineTitle,*m_offlineStatus,*m_driversFolder,*m_indexesFolder,*m_toolsFolder;
-    QLabel *m_settingsTitle,*m_settingsHint,*m_langLabel,*m_darkLabel,*m_motionLabel,*m_langNotice;
+    QLabel *m_settingsTitle,*m_settingsHint,*m_langLabel,*m_motionLabel,*m_langNotice;
     class OnlineWorker *m_updateCheck=0;
     bool m_updateSessionChecked=false;
     OnlinePackages::Catalog m_updateCatalog;
@@ -128,14 +136,37 @@ private:
     class SharingRestore *m_sharingRestore=0;
     QLabel *m_themeName;
     QString m_languageCode,m_themeMode;
-    class ToggleSwitch *m_autoTheme=0;
+    QJsonObject m_sessionTheme;
+    QComboBox *m_look=0;
     QComboBox *m_language,*m_targetVersion,*m_targetArchitecture;
-    ToggleSwitch *m_darkSwitch,*m_motionSwitch;
+    ToggleSwitch *m_motionSwitch;
     QPushButton *m_driversBrowse,*m_indexesBrowse,*m_probeButton,*m_onlineButton;
     void setProbeStatus(const QString &text);
-    void rememberAccent(const QString &start,const QString &end);
-    void applyAccent(const QString &start,const QString &end);
-    class AccentPicker *m_accent;
+    QList<QPair<QString,QString> > looks()const;
+    void loadColors();
+    Q_INVOKABLE void saveAccent(const QString &start,const QString &end);
+    Q_INVOKABLE void setLook(const QString &mode);
+    void lookMenu(QWidget *button);
+    void openPalette(QWidget *field);
+    void applyMotion();
+    void fitMenu(bool animated);
+    Q_INVOKABLE void toggleMenu();
+    void finishOpening();
+    void enterWorkspace();
+    void showSummary();
+#ifdef Q_OS_WIN
+    void prepareNativeWindow();
+#endif
+    QStackedWidget *m_root=0;
+    ShellFrame *m_frame=0;
+    OpeningPage *m_opening=0;
+    bool m_openingActive=false,m_openingEnding=false,m_narrow=false,m_wasNarrow=false;
+    QElapsedTimer m_openingClock;
+    QString m_openingMessage;
+    QTabWidget *m_settingsTabs=0;
+    class AboutPage *m_about=0;
+    QCheckBox *m_compactMenu=0;
+    AccentPicker *m_accent=0,*m_palette=0;
     QLabel *m_probeStatus,*m_probeHint;
     QMap<QString,QString> m_diagnosticFacts;
     class QProgressBar *m_memoryUsageBar=0;

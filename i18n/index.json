@@ -6,111 +6,111 @@
       "tag": "ar",
       "name": "العربية",
       "rtl": true,
-      "messages": 1055,
-      "englishFallbacks": 0
+      "messages": 1076,
+      "englishFallbacks": 1
     },
     {
       "id": "armenian",
       "tag": "hy",
       "name": "Հայերեն",
       "rtl": false,
-      "messages": 782,
-      "englishFallbacks": 273
+      "messages": 810,
+      "englishFallbacks": 267
     },
     {
       "id": "azerbaijan",
       "tag": "az",
       "name": "Azərbaycanca",
       "rtl": false,
-      "messages": 849,
-      "englishFallbacks": 206
+      "messages": 873,
+      "englishFallbacks": 204
     },
     {
       "id": "belarusian",
       "tag": "be",
       "name": "Беларуская",
       "rtl": false,
-      "messages": 790,
-      "englishFallbacks": 265
+      "messages": 817,
+      "englishFallbacks": 260
     },
     {
       "id": "brazilian",
       "tag": "pt-BR",
       "name": "Português Brasileiro",
       "rtl": false,
-      "messages": 740,
-      "englishFallbacks": 315
+      "messages": 813,
+      "englishFallbacks": 264
     },
     {
       "id": "bulgarian",
       "tag": "bg",
       "name": "Български",
       "rtl": false,
-      "messages": 815,
-      "englishFallbacks": 240
+      "messages": 842,
+      "englishFallbacks": 235
     },
     {
       "id": "catalan",
       "tag": "ca",
       "name": "Català",
       "rtl": false,
-      "messages": 795,
-      "englishFallbacks": 260
+      "messages": 821,
+      "englishFallbacks": 256
     },
     {
       "id": "chinese_cn",
       "tag": "zh-CN",
       "name": "简体中文",
       "rtl": false,
-      "messages": 846,
-      "englishFallbacks": 209
+      "messages": 891,
+      "englishFallbacks": 186
     },
     {
       "id": "chinese_tw",
       "tag": "zh-TW",
       "name": "正體中文",
       "rtl": false,
-      "messages": 846,
-      "englishFallbacks": 209
+      "messages": 870,
+      "englishFallbacks": 207
     },
     {
       "id": "croatian",
       "tag": "hr",
       "name": "Hrvatski",
       "rtl": false,
-      "messages": 837,
-      "englishFallbacks": 218
+      "messages": 861,
+      "englishFallbacks": 216
     },
     {
       "id": "czech",
       "tag": "cs",
       "name": "Čeština",
       "rtl": false,
-      "messages": 756,
-      "englishFallbacks": 299
+      "messages": 787,
+      "englishFallbacks": 290
     },
     {
       "id": "danish",
       "tag": "da",
       "name": "Dansk",
       "rtl": false,
-      "messages": 844,
-      "englishFallbacks": 211
+      "messages": 867,
+      "englishFallbacks": 210
     },
     {
       "id": "dutch",
       "tag": "nl",
       "name": "Nederlands",
       "rtl": false,
-      "messages": 837,
-      "englishFallbacks": 218
+      "messages": 862,
+      "englishFallbacks": 215
     },
     {
       "id": "english",
       "tag": "en",
       "name": "English",
       "rtl": false,
-      "messages": 1055,
+      "messages": 1077,
       "englishFallbacks": 0
     },
     {
@@ -118,208 +118,208 @@
       "tag": "et",
       "name": "Eesti",
       "rtl": false,
-      "messages": 842,
-      "englishFallbacks": 213
+      "messages": 865,
+      "englishFallbacks": 212
     },
     {
       "id": "farsi",
       "tag": "fa",
       "name": "فارسی",
       "rtl": true,
-      "messages": 706,
-      "englishFallbacks": 349
+      "messages": 742,
+      "englishFallbacks": 335
     },
     {
       "id": "french",
       "tag": "fr",
       "name": "Français",
       "rtl": false,
-      "messages": 755,
-      "englishFallbacks": 300
+      "messages": 824,
+      "englishFallbacks": 253
     },
     {
       "id": "georgian",
       "tag": "ka",
       "name": "ქართული",
       "rtl": false,
-      "messages": 835,
-      "englishFallbacks": 220
+      "messages": 859,
+      "englishFallbacks": 218
     },
     {
       "id": "german",
       "tag": "de",
       "name": "Deutsch",
       "rtl": false,
-      "messages": 845,
-      "englishFallbacks": 210
+      "messages": 888,
+      "englishFallbacks": 189
     },
     {
       "id": "greek",
       "tag": "el",
       "name": "Ελληνικά",
       "rtl": false,
-      "messages": 773,
-      "englishFallbacks": 282
+      "messages": 799,
+      "englishFallbacks": 278
     },
     {
       "id": "hungarian",
       "tag": "hu",
       "name": "Magyar",
       "rtl": false,
-      "messages": 845,
-      "englishFallbacks": 210
+      "messages": 869,
+      "englishFallbacks": 208
     },
     {
       "id": "indonesian",
       "tag": "id",
       "name": "Bahasa Indonesia",
       "rtl": false,
-      "messages": 752,
-      "englishFallbacks": 303
+      "messages": 783,
+      "englishFallbacks": 294
     },
     {
       "id": "italian",
       "tag": "it",
       "name": "Italiano",
       "rtl": false,
-      "messages": 797,
-      "englishFallbacks": 258
+      "messages": 853,
+      "englishFallbacks": 224
     },
     {
       "id": "japanese",
       "tag": "ja",
       "name": "日本語",
       "rtl": false,
-      "messages": 848,
-      "englishFallbacks": 207
+      "messages": 872,
+      "englishFallbacks": 205
     },
     {
       "id": "korean",
       "tag": "ko",
       "name": "한국어",
       "rtl": false,
-      "messages": 844,
-      "englishFallbacks": 211
+      "messages": 868,
+      "englishFallbacks": 209
     },
     {
       "id": "latvian",
       "tag": "lv",
       "name": "Latviešu",
       "rtl": false,
-      "messages": 848,
-      "englishFallbacks": 207
+      "messages": 872,
+      "englishFallbacks": 205
     },
     {
       "id": "lithuanian",
       "tag": "lt",
       "name": "Lietuvių",
       "rtl": false,
-      "messages": 830,
-      "englishFallbacks": 225
+      "messages": 855,
+      "englishFallbacks": 222
     },
     {
       "id": "norwegian",
       "tag": "no",
       "name": "Norsk",
       "rtl": false,
-      "messages": 842,
-      "englishFallbacks": 213
+      "messages": 866,
+      "englishFallbacks": 211
     },
     {
       "id": "polish",
       "tag": "pl",
       "name": "Polski",
       "rtl": false,
-      "messages": 770,
-      "englishFallbacks": 285
+      "messages": 802,
+      "englishFallbacks": 275
     },
     {
       "id": "portuguese",
       "tag": "pt-PT",
       "name": "Português Europeu",
       "rtl": false,
-      "messages": 743,
-      "englishFallbacks": 312
+      "messages": 773,
+      "englishFallbacks": 304
     },
     {
       "id": "romanian",
       "tag": "ro",
       "name": "Română",
       "rtl": false,
-      "messages": 838,
-      "englishFallbacks": 217
+      "messages": 862,
+      "englishFallbacks": 215
     },
     {
       "id": "russian",
       "tag": "ru",
       "name": "Русский",
       "rtl": false,
-      "messages": 837,
-      "englishFallbacks": 218
+      "messages": 885,
+      "englishFallbacks": 192
     },
     {
       "id": "serbian",
       "tag": "sr",
       "name": "Српски",
       "rtl": false,
-      "messages": 821,
-      "englishFallbacks": 234
+      "messages": 849,
+      "englishFallbacks": 228
     },
     {
       "id": "slovenian",
       "tag": "sl",
       "name": "Slovenščina",
       "rtl": false,
-      "messages": 808,
-      "englishFallbacks": 247
+      "messages": 834,
+      "englishFallbacks": 243
     },
     {
       "id": "spanish",
       "tag": "es",
       "name": "Español",
       "rtl": false,
-      "messages": 769,
-      "englishFallbacks": 286
+      "messages": 836,
+      "englishFallbacks": 241
     },
     {
       "id": "swedish",
       "tag": "sv",
       "name": "Svenska",
       "rtl": false,
-      "messages": 840,
-      "englishFallbacks": 215
+      "messages": 864,
+      "englishFallbacks": 213
     },
     {
       "id": "thai",
       "tag": "th",
       "name": "ภาษาไทย",
       "rtl": false,
-      "messages": 723,
-      "englishFallbacks": 332
+      "messages": 755,
+      "englishFallbacks": 322
     },
     {
       "id": "turkish",
       "tag": "tr",
       "name": "Türkçe",
       "rtl": false,
-      "messages": 843,
-      "englishFallbacks": 212
+      "messages": 889,
+      "englishFallbacks": 188
     },
     {
       "id": "ukrainian",
       "tag": "uk",
       "name": "Українська",
       "rtl": false,
-      "messages": 791,
-      "englishFallbacks": 264
+      "messages": 817,
+      "englishFallbacks": 260
     },
     {
       "id": "vietnamese",
       "tag": "vi",
       "name": "Tiếng Việt",
       "rtl": false,
-      "messages": 721,
-      "englishFallbacks": 334
+      "messages": 754,
+      "englishFallbacks": 323
     }
   ],
   "nativeReviewRequired": true
