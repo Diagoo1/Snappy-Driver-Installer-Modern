@@ -36,7 +36,21 @@
             "theme": "light"
         },
         {
-            "file": "en-light/06-settings-advanced.png",
+            "file": "en-light/06-settings-appearance.png",
+            "installationSimulation": false,
+            "locale": "en",
+            "sampleData": true,
+            "theme": "light"
+        },
+        {
+            "file": "en-light/22-settings-library.png",
+            "installationSimulation": false,
+            "locale": "en",
+            "sampleData": true,
+            "theme": "light"
+        },
+        {
+            "file": "en-light/23-settings-compatibility.png",
             "installationSimulation": false,
             "locale": "en",
             "sampleData": true,
@@ -183,7 +197,21 @@
             "theme": "dark"
         },
         {
-            "file": "en-dark/06-settings-advanced.png",
+            "file": "en-dark/06-settings-appearance.png",
+            "installationSimulation": false,
+            "locale": "en",
+            "sampleData": true,
+            "theme": "dark"
+        },
+        {
+            "file": "en-dark/22-settings-library.png",
+            "installationSimulation": false,
+            "locale": "en",
+            "sampleData": true,
+            "theme": "dark"
+        },
+        {
+            "file": "en-dark/23-settings-compatibility.png",
             "installationSimulation": false,
             "locale": "en",
             "sampleData": true,
@@ -330,7 +358,21 @@
             "theme": "light"
         },
         {
-            "file": "ar-light/06-settings-advanced.png",
+            "file": "ar-light/06-settings-appearance.png",
+            "installationSimulation": false,
+            "locale": "ar",
+            "sampleData": true,
+            "theme": "light"
+        },
+        {
+            "file": "ar-light/22-settings-library.png",
+            "installationSimulation": false,
+            "locale": "ar",
+            "sampleData": true,
+            "theme": "light"
+        },
+        {
+            "file": "ar-light/23-settings-compatibility.png",
             "installationSimulation": false,
             "locale": "ar",
             "sampleData": true,
@@ -477,7 +519,21 @@
             "theme": "dark"
         },
         {
-            "file": "ar-dark/06-settings-advanced.png",
+            "file": "ar-dark/06-settings-appearance.png",
+            "installationSimulation": false,
+            "locale": "ar",
+            "sampleData": true,
+            "theme": "dark"
+        },
+        {
+            "file": "ar-dark/22-settings-library.png",
+            "installationSimulation": false,
+            "locale": "ar",
+            "sampleData": true,
+            "theme": "dark"
+        },
+        {
+            "file": "ar-dark/23-settings-compatibility.png",
             "installationSimulation": false,
             "locale": "ar",
             "sampleData": true,

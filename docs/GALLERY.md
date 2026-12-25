@@ -17,11 +17,11 @@ Review the minimal environment details before opening the public GitHub issue fo
 | --- | --- | --- | --- |
 | ![Report preview](screenshots/en-light/18-report-bug.png) | ![Report preview](screenshots/en-dark/18-report-bug.png) | ![معاينة البلاغ](screenshots/ar-light/18-report-bug.png) | ![معاينة البلاغ](screenshots/ar-dark/18-report-bug.png) |
 
-84 screenshots from the application's actual Qt interface: English/Arabic and light/dark. Click any image for full size.
+92 screenshots from the application's actual Qt interface: English/Arabic and light/dark. Click any image for full size.
 
 **All screenshots use illustrative device data. Installation and completion screens show the explicit simulation mode; no real drivers were installed, no restore point was created and no reboot was performed. Download screens use a local test catalog and do not show an actual transfer.** Personal machine names, real instance IDs and user-folder paths are excluded.
 
-84 صورة من واجهة البرنامج الفعلية بالعربية والإنجليزية والوضعين الفاتح والداكن. جميع بيانات الأجهزة توضيحية. **صور التثبيت والاكتمال محاكاة فقط، وليست إثباتًا لتثبيت فعلي.** اضغط الصورة لعرضها بالحجم الكامل.
+92 صورة من واجهة البرنامج الفعلية بالعربية والإنجليزية والوضعين الفاتح والداكن. جميع بيانات الأجهزة توضيحية. **صور التثبيت والاكتمال محاكاة فقط، وليست إثباتًا لتثبيت فعلي.** اضغط الصورة لعرضها بالحجم الكامل.
 
 The gallery is reproducible with `tests/ui/interaction_test.pro`: run the test executable with `--publication-gallery <output-directory>`. It uses isolated preferences and sanitizes diagnostic values before capture. See [capture manifest](screenshots/manifest.json).
 
@@ -55,11 +55,23 @@ The gallery is reproducible with `tests/ui/interaction_test.pro`: run the test e
 | --- | --- | --- | --- |
 | [![Settings / الإعدادات — en-light](screenshots/en-light/05-settings.png)](screenshots/en-light/05-settings.png) | [![Settings / الإعدادات — en-dark](screenshots/en-dark/05-settings.png)](screenshots/en-dark/05-settings.png) | [![Settings / الإعدادات — ar-light](screenshots/ar-light/05-settings.png)](screenshots/ar-light/05-settings.png) | [![Settings / الإعدادات — ar-dark](screenshots/ar-dark/05-settings.png)](screenshots/ar-dark/05-settings.png) |
 
-## Advanced settings / الإعدادات المتقدمة
+## Appearance / المظهر
 
 | English · Light | English · Dark | العربية · فاتح | العربية · داكن |
 | --- | --- | --- | --- |
-| [![Advanced settings / الإعدادات المتقدمة — en-light](screenshots/en-light/06-settings-advanced.png)](screenshots/en-light/06-settings-advanced.png) | [![Advanced settings / الإعدادات المتقدمة — en-dark](screenshots/en-dark/06-settings-advanced.png)](screenshots/en-dark/06-settings-advanced.png) | [![Advanced settings / الإعدادات المتقدمة — ar-light](screenshots/ar-light/06-settings-advanced.png)](screenshots/ar-light/06-settings-advanced.png) | [![Advanced settings / الإعدادات المتقدمة — ar-dark](screenshots/ar-dark/06-settings-advanced.png)](screenshots/ar-dark/06-settings-advanced.png) |
+| [![Appearance / المظهر — en-light](screenshots/en-light/06-settings-appearance.png)](screenshots/en-light/06-settings-appearance.png) | [![Appearance / المظهر — en-dark](screenshots/en-dark/06-settings-appearance.png)](screenshots/en-dark/06-settings-appearance.png) | [![Appearance / المظهر — ar-light](screenshots/ar-light/06-settings-appearance.png)](screenshots/ar-light/06-settings-appearance.png) | [![Appearance / المظهر — ar-dark](screenshots/ar-dark/06-settings-appearance.png)](screenshots/ar-dark/06-settings-appearance.png) |
+
+## Library updates / تحديثات المكتبة
+
+| English · Light | English · Dark | العربية · فاتح | العربية · داكن |
+| --- | --- | --- | --- |
+| [![Library updates / تحديثات المكتبة — en-light](screenshots/en-light/22-settings-library.png)](screenshots/en-light/22-settings-library.png) | [![Library updates / تحديثات المكتبة — en-dark](screenshots/en-dark/22-settings-library.png)](screenshots/en-dark/22-settings-library.png) | [![Library updates / تحديثات المكتبة — ar-light](screenshots/ar-light/22-settings-library.png)](screenshots/ar-light/22-settings-library.png) | [![Library updates / تحديثات المكتبة — ar-dark](screenshots/ar-dark/22-settings-library.png)](screenshots/ar-dark/22-settings-library.png) |
+
+## Compatibility / التوافق
+
+| English · Light | English · Dark | العربية · فاتح | العربية · داكن |
+| --- | --- | --- | --- |
+| [![Compatibility / التوافق — en-light](screenshots/en-light/23-settings-compatibility.png)](screenshots/en-light/23-settings-compatibility.png) | [![Compatibility / التوافق — en-dark](screenshots/en-dark/23-settings-compatibility.png)](screenshots/en-dark/23-settings-compatibility.png) | [![Compatibility / التوافق — ar-light](screenshots/ar-light/23-settings-compatibility.png)](screenshots/ar-light/23-settings-compatibility.png) | [![Compatibility / التوافق — ar-dark](screenshots/ar-dark/23-settings-compatibility.png)](screenshots/ar-dark/23-settings-compatibility.png) |
 
 ## About / حول البرنامج
 

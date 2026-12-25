@@ -8,7 +8,7 @@
     <img src="https://img.shields.io/badge/License-GPL--3.0-075266?style=for-the-badge" alt="GPL 3">
     <img src="https://img.shields.io/badge/Desktop-C%2B%2B_%2F_Qt-075266?style=for-the-badge" alt="C++ and Qt">
   </p>
-  <p><a href="README_AR.md">العربية</a> · <a href="#screenshots">Screenshots</a> · <a href="#get-started">Get started</a> · <a href="https://github.com/Diagoo1/Snappy-Driver-Installer-Modern/issues/new?template=bug_report.yml">Report a bug</a></p>
+  <p><a href="README_AR.md">العربية</a> · <a href="https://diagoo1.github.io/Snappy-Driver-Installer-Modern/?lang=en">Website</a> · <a href="#screenshots">Screenshots</a> · <a href="#get-started">Get started</a> · <a href="https://github.com/Diagoo1/Snappy-Driver-Installer-Modern/issues/new?template=bug_report.yml">Report a bug</a></p>
 </div>
 
 ---
@@ -94,7 +94,7 @@ Your driver library/
 | [Portable application](https://github.com/Diagoo1/Snappy-Driver-Installer-Modern/releases/download/v0.23.14/SnappyDriverInstaller-Modern-0.23.14-Beta-portable.zip) | One EXE with the license notices and quick-start text. No adjacent runtime DLLs. |
 | [Standalone EXE](https://github.com/Diagoo1/Snappy-Driver-Installer-Modern/releases/download/v0.23.14/SnappyDriverInstaller.exe) | The same application executable. |
 | [Source code](https://github.com/Diagoo1/Snappy-Driver-Installer-Modern/releases/download/v0.23.14/SnappyDriverInstaller-Modern-0.23.14-source.zip) | The source snapshot for this release. |
-| [Screenshots](https://github.com/Diagoo1/Snappy-Driver-Installer-Modern/releases/download/v0.23.9/SnappyDriverInstaller-Modern-0.23.9-screenshots.zip) | The English/Arabic light/dark gallery. |
+| [Screenshots](docs/GALLERY.md) | The English/Arabic light/dark gallery. |
 | [SHA-256 checksums](https://github.com/Diagoo1/Snappy-Driver-Installer-Modern/releases/download/v0.23.14/SHA256SUMS.txt) | Integrity hashes for the published downloads. |
 
 ## Compatibility & Beta status
