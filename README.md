@@ -148,4 +148,4 @@ Choose Automatic / SDI / SDIO and Never or a manual, startup, hourly, launch-cou
 
 ### Automatic appearance
 
-The titlebar moon/sun button and Settings dark-mode switch stay synchronized. **Follow Windows theme automatically** is the default for profiles without an explicit theme mode: Windows 10/11 follow the current app theme, while older Windows uses light. Turning either manual control off/on saves a manual Light/Dark choice and clears automatic mode. Enable automatic mode in Settings to follow Windows again. Windows notifications and activation refresh the choice without polling.
+The palette button in the title bar and **Settings → Appearance** offer the same looks: follow Windows, Light, Dark, and Modern Color in light or dark. **Following Windows** is the default until you choose a look: Windows 10/11 follow the current app theme, while older Windows uses light. Choosing another look saves it and stops following Windows; choose the Windows option again to return. Light and Dark have neutral pages, while the other looks carry the application color. **Choose colors…** in the same menu sets one color or a blend.
