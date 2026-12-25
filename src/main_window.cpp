@@ -162,8 +162,9 @@ MainWindow::MainWindow(bool demo,QWidget *parent)
     // Running next to an SDIO Offline tree takes precedence over stale settings
     // from previous copies. Never search arbitrary disk locations.
     if(!(QDir(siblingDrivers).exists() && QDir(siblingIndexes).exists())){
-        if(QDir(savedDrivers).exists())m_driversPath=savedDrivers;
-        if(QDir(savedIndexes).exists())m_indexesPath=savedIndexes;
+        // An empty QDir means the current folder and always exists, so nothing saved must keep the defaults.
+        if(!savedDrivers.isEmpty() && QDir(savedDrivers).exists())m_driversPath=savedDrivers;
+        if(!savedIndexes.isEmpty() && QDir(savedIndexes).exists())m_indexesPath=savedIndexes;
     }
 
 

@@ -58,6 +58,15 @@ int main(int argc,char **argv){QCoreApplication app(argc,argv);
         check(QFile::exists(QDir(cache).filePath(QString::fromLatin1(c.infoHash.toHex())+QStringLiteral("/1.block"))),"available HTTP blocks are retained even if an earlier boundary block is unavailable");
         transferred=0;download(c,QVector<int>()<<1,drivers,indexes,cache,stop,Sink(),fetch);
         check(transferred==16384,"resuming retries only the unavailable boundary block");
+        {Fixture partial;partial.pad();const Catalog aligned=parse(partial.torrent);int asked=0;
+        const QString fresh=root.filePath(QStringLiteral("partial-cache")),blocks=QDir(fresh).filePath(QString::fromLatin1(aligned.infoHash.toHex()));
+        const RangeFetch noDriver=[&](const QUrl &u,qint64 p,qint64 n,qint64 total){if(u.host()==QStringLiteral("127.0.0.1") && u.path().endsWith(QStringLiteral(".7z"))){++asked;throw SourceMissing("HTTP 404");}return partial.fetch(u,p,n,total);};
+        check(rejects([&](){download(aligned,QVector<int>()<<2<<4,drivers,indexes,fresh,stop,Sink(),noDriver);}),"a package no source holds is not published");
+        check(asked==1,"a source that lacks a package is asked for it only once");
+        check(QFile::exists(QDir(blocks).filePath(QStringLiteral("1.block"))),"other files of that source are still downloaded");
+        Catalog mirrored=aligned;mirrored.seeds.append(QUrl(QStringLiteral("http://mirror.test/base/")));asked=0;
+        const QStringList saved=download(mirrored,QVector<int>()<<2<<4,drivers,indexes,fresh,stop,Sink(),noDriver);
+        check(asked==1 && saved.size()==2 && read(saved[1])==partial.data[4],"another source supplies a package the first one lacks");}
         Catalog invalidLimits=c;invalidLimits.transfer.downloadKiB=-1;check(rejects([&](){download(invalidLimits,QVector<int>()<<1,drivers,indexes,cache,stop,Sink(),fetch);}),"negative bandwidth limit rejected");
         invalidLimits=c;invalidLimits.transfer.connections=0;check(rejects([&](){download(invalidLimits,QVector<int>()<<1,drivers,indexes,cache,stop,Sink(),fetch);}),"invalid connection count rejected");
         invalidLimits=c;invalidLimits.transfer.port=80;check(rejects([&](){download(invalidLimits,QVector<int>()<<1,drivers,indexes,cache,stop,Sink(),fetch);}),"privileged peer port rejected");

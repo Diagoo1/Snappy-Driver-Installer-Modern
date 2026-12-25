@@ -39,5 +39,11 @@ class RuntimeRepairs(unittest.TestCase):
         self.assertEqual(rows, [declared]*5)
         self.assertIn('"ntamd64.10.0...26300"', patched)
 
+    def test_first_start_keeps_default_library_folders(self):
+        # QDir('') is the current folder and always exists; an unset path must not replace the defaults.
+        window = (ROOT/'src/main_window.cpp').read_text(encoding='utf-8')
+        for name in ('savedDrivers', 'savedIndexes'):
+            self.assertIn('if(!%s.isEmpty() && QDir(%s).exists())' % (name, name), window)
+
 if __name__ == '__main__':
     unittest.main()

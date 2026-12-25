@@ -8,6 +8,7 @@
 #include <QMap>
 #include <atomic>
 #include <functional>
+#include <stdexcept>
 
 namespace OnlinePackages {
 enum Kind { Other, Index, Driver };
@@ -18,6 +19,8 @@ struct Progress { QString message,diagnostic; qint64 verified=0,total=0,received
 struct Availability {QString current,available;bool local=false,missing=true,update=true,needed=false,network=false;};
 QVector<Availability> availability(const Catalog&,const QString &drivers,const QString &indexes,const QStringList &needed);
 void recordVerifiedPiece(const Catalog&,int piece,Progress&);
+// The source answered that it does not hold this file, so asking it again is pointless.
+struct SourceMissing : std::runtime_error { using std::runtime_error::runtime_error; };
 typedef std::function<QByteArray(const QUrl&,qint64,qint64,qint64)> RangeFetch;
 typedef std::function<void(const Progress&)> Sink;
 void fetchPeerBlocks(const Catalog&,const QVector<int>&,const QString&,const std::atomic<bool>&,const Sink&,Progress&,const QString &loopbackPeer=QString());

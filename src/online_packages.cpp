@@ -134,6 +134,7 @@ static QByteArray get(const QUrl &url,qint64 offset,qint64 length,qint64 fileSiz
     if(!request.value)fail(QStringLiteral("Cannot connect to %1 (Windows error %2). Check the connection and Windows TLS support; certificates are never bypassed.").arg(url.host()).arg(GetLastError()));
     DWORD status=0,size=sizeof(status);if(!HttpQueryInfoW(request.value,HTTP_QUERY_STATUS_CODE|HTTP_QUERY_FLAG_NUMBER,&status,&size,0))fail(QStringLiteral("No HTTP status received."));
     if(offset>=0){
+        if(status==404 || status==410)throw SourceMissing(QStringLiteral("The source does not hold %1 (HTTP %2).").arg(url.path()).arg(status).toUtf8().constData());
         if(status!=206 && !(status==200 && offset==0 && length==fileSize))fail(QStringLiteral("The source cannot provide %1 (HTTP %2). Check for a newer update catalog.").arg(url.path()).arg(status));
         if(status==206){wchar_t value[256]={};size=sizeof(value);if(!HttpQueryInfoW(request.value,HTTP_QUERY_CONTENT_RANGE,value,&size,0))fail(QStringLiteral("Missing HTTP content range."));
             const QString expected=QStringLiteral("bytes %1-%2/%3").arg(offset).arg(offset+length-1).arg(fileSize);
@@ -179,7 +180,8 @@ QStringList download(const Catalog &c,const QVector<int> &selection,const QStrin
         if(custom){const QByteArray data=custom(u,first,count,total);progress.received+=data.size();if(sink)sink(progress);return data;}
         return get(u,first,count,total,stop,c.transfer.downloadKiB,[&](qint64 bytes){progress.received+=bytes;if(notice.elapsed()>200){if(sink)sink(progress);notice.restart();}});
     };
-    QSet<int> rejectedSeeds;QVector<int> peerNeeded;QString unavailable;int singleUntil=0;
+    QSet<int> rejectedSeeds;QMap<int,QMap<int,QString>> absent; // seed -> file index -> reason
+    QVector<int> peerNeeded;QString unavailable;int singleUntil=0;
     // Batch adjacent pieces (up to 16 MiB) so large packages do not generate a request per piece.
     for(int at=0;at<pieces.size();){
         cancelled(stop);const int first=pieces[at];if(!cached(c,cache,first).isEmpty()){++at;continue;}
@@ -187,17 +189,24 @@ QStringList download(const Catalog &c,const QVector<int> &selection,const QStrin
         const qint64 begin=static_cast<qint64>(first)*c.pieceLength,finish=qMin(c.total,(static_cast<qint64>(pieces[end-1])+1)*c.pieceLength);QByteArray batch;QString lastError;
         bool valid=false;
         for(int seed=0;seed<c.seeds.size() && !valid;++seed){if(rejectedSeeds.contains(seed))continue;
+            // A block of a file this source lacks can only come from another source or from peers.
+            bool lacking=false;const QMap<int,QString> known=absent.value(seed);
+            for(auto it=known.constBegin();it!=known.constEnd() && !lacking;++it){const File &file=c.files[it.key()];
+                if(qMax(begin,file.offset)<qMin(finish,file.offset+file.size)){lacking=true;lastError=it.value();}}
+            if(lacking)continue;
             for(int attempt=0;attempt<2 && !valid;++attempt){try{
-                batch.clear();for(const File &file:c.files){const qint64 left=qMax(begin,file.offset),right=qMin(finish,file.offset+file.size);if(left>=right)continue;
+                batch.clear();for(int index=0;index<c.files.size();++index){const File &file=c.files[index];const qint64 left=qMax(begin,file.offset),right=qMin(finish,file.offset+file.size);if(left>=right)continue;
                     if(file.padding){batch+=QByteArray(static_cast<int>(right-left),'\0');continue;} // never served; still covered by the block hash
                     cancelled(stop);progress.message=QStringLiteral("Downloading %1").arg(file.path);if(sink)sink(progress);
-                    QUrl relative;relative.setPath(c.name+QLatin1Char('/')+file.path);const QUrl url=c.seeds[seed].resolved(relative);batch+=fetch(url,left-file.offset,right-left,file.size);
+                    QUrl relative;relative.setPath(c.name+QLatin1Char('/')+file.path);const QUrl url=c.seeds[seed].resolved(relative);
+                    try{batch+=fetch(url,left-file.offset,right-left,file.size);}
+                    catch(const SourceMissing &e){absent[seed].insert(index,QString::fromUtf8(e.what()));throw;}
                 }
                 if(batch.size()!=finish-begin)fail(QStringLiteral("Unexpected downloaded block length."));
                 for(int n=at;n<end;++n){const qint64 position=static_cast<qint64>(pieces[n])*c.pieceLength-begin;const QByteArray piece=batch.mid(static_cast<int>(position),static_cast<int>(qMin<qint64>(c.pieceLength,c.total-begin-position)));
                     if(QCryptographicHash::hash(piece,QCryptographicHash::Sha1)!=c.hashes.mid(pieces[n]*20,20)){rejectedSeeds.insert(seed);fail(QStringLiteral("The download source returned data that failed its torrent hash check. Nothing was published."));}}
                 valid=true;
-            }catch(const std::exception &e){cancelled(stop);lastError=QString::fromUtf8(e.what());if(rejectedSeeds.contains(seed))break;}}
+            }catch(const std::exception &e){cancelled(stop);lastError=QString::fromUtf8(e.what());if(rejectedSeeds.contains(seed) || absent.value(seed).size()!=known.size())break;}}
         }
         if(!valid){
             if(end>at+1){singleUntil=end;continue;}

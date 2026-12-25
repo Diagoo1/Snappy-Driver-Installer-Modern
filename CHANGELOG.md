@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.23.13 Beta
+
+- Start the torrent download at once when the website does not hold a driver pack. The application used to ask the website twice for every block first, which delayed large SDIO packs with no visible progress.
+- Start without an error when no driver library is present yet. With no saved folders, the application lost its default `drivers` and `indexes` folders and showed "Invalid path"; it now opens Driver packages and keeps the folders beside the application.
+
 ## 0.23.12 Beta
 
 - Back up the current driver of each device before replacing it (Windows Vista and later). If the copy cannot be made and verified, that driver is not installed. The option is on by default in Install options.
@@ -185,7 +190,7 @@
 - Provide a bilingual GitHub issue form for reproduction steps and expected/actual behavior.
 - Mark the public test release as a GitHub prerelease; keep automatic updates on the stable channel.
 
-## Unreleased
+## 0.23.13 Beta
 
 - Consolidate the local checkout and Git repository, remove obsolete development snapshots from the active source tree, and organize maintenance tools.
 - Replace historical launchers with `BUILD.cmd` and `BUILD_STATIC_QT.cmd`; consolidate current build/architecture/validation documentation.
